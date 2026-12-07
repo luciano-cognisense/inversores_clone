@@ -13,13 +13,13 @@ const col = (mod, labels, x, y0, pitch, lab = 'left') =>
 const CONTACTOR_TOP = ['A1', '1', '3', '5', '13', '21', '53', '61'];
 const CONTACTOR_BOT = ['A2', '2', '4', '6', '14', '22', '54', '62'];
 
-function contactor(id, title, x) {
+function contactor(id, title, x, y = 1.585) {
   return {
     id,
     kind: 'contactor',
     title,
     x,
-    y: 1.585,
+    y,
     w: 0.4,
     h: 0.5,
     terminals: [
@@ -55,68 +55,91 @@ function leds(id, x, nums) {
       { id: `L${n}.X2`, label: 'X2', x: 0.07, y: top - 0.128, lab: 'below' },
     );
   });
-  return { id, kind: 'leds', title: 'LED', nums, x, y: 1.04, w: 0.2, h: 0.5, terminals: terms };
+  return { id, kind: 'leds', title: 'LED', nums, x, y: 1.04, w: 0.19, h: 0.5, terminals: terms };
 }
 
-const IO_X = [-0.0825, -0.0275, 0.0275, 0.0825];
+const IO_X = [-0.0675, -0.0225, 0.0225, 0.0675];
 const ioT = (label, id, ci, y, lab = 'below') => ({ id: `INV.${id}`, label, x: IO_X[ci], y, lab });
 
+const breaker = (id, title, x, y) => ({
+  id,
+  kind: 'breaker',
+  title,
+  x,
+  y,
+  w: 0.4,
+  h: 0.5,
+  terminals: [
+    ...row(id, ['1', '3', '5'], 0.0, -0.13, 0.05, 'below'),
+    ...row(id, ['2', '4', '6'], -0.205, -0.13, 0.05, 'below'),
+    { id: `${id}.13`, label: '13', x: 0.1, y: 0.0, lab: 'above' },
+    { id: `${id}.21`, label: '21', x: 0.16, y: 0.0, lab: 'above' },
+    { id: `${id}.14`, label: '14', x: 0.1, y: -0.205, lab: 'below' },
+    { id: `${id}.22`, label: '22', x: 0.16, y: -0.205, lab: 'below' },
+  ],
+});
+const timer = (id, title, x, y) => ({
+  id,
+  kind: 'timer',
+  title,
+  x,
+  y,
+  w: 0.4,
+  h: 0.5,
+  terminals: [
+    ...row(id, ['A1', 'B1', '16', '18', '26', '28'], 0.045, -0.1, 0.04, 'above'),
+    { id: `${id}.A2`, label: 'A2', x: -0.1, y: -0.195, lab: 'below' },
+    { id: `${id}.15`, label: '15', x: -0.02, y: -0.195, lab: 'below' },
+    { id: `${id}.25`, label: '25', x: 0.06, y: -0.195, lab: 'below' },
+  ],
+});
+
 export const MODULES = [
-  {
-    id: 'DJ',
-    kind: 'breaker',
-    title: 'Disjuntor',
-    x: -0.8,
-    y: 1.585,
-    w: 0.3,
-    h: 0.5,
-    terminals: [
-      ...row('DJ', ['1', '3', '5'], 0.0, -0.07, 0.05, 'below'),
-      ...row('DJ', ['2', '4', '6'], -0.205, -0.07, 0.05, 'below'),
-    ],
-  },
-  {
-    id: 'RT',
-    kind: 'timer',
-    title: 'Relé Temporizador 1',
-    x: -0.51,
-    y: 1.585,
-    w: 0.28,
-    h: 0.5,
-    terminals: [
-      ...row('RT', ['A1', 'B1', '16', '18', '26', '28'], 0.045, -0.1, 0.04, 'above'),
-      { id: 'RT.A2', label: 'A2', x: -0.1, y: -0.195, lab: 'below' },
-      { id: 'RT.15', label: '15', x: -0.02, y: -0.195, lab: 'below' },
-      { id: 'RT.25', label: '25', x: 0.06, y: -0.195, lab: 'below' },
-    ],
-  },
-  contactor('K1', 'Contator 1', -0.17),
-  contactor('K2', 'Contator 2', 0.23),
-  { id: 'BLK', kind: 'blank', title: '', x: 0.56, y: 1.585, w: 0.26, h: 0.5, terminals: [] },
+  breaker('DJ', 'Disjuntor', -0.7, 1.585),
+  timer('RT', 'Relé Temporizador 1', -0.3, 1.585),
+  contactor('K1', 'Contator 1', 0.1),
+  contactor('K2', 'Contator 2', 0.5),
+  breaker('DJ2', 'Disjuntor 2', -0.7, 2.13),
+  timer('RT2', 'Relé Temporizador 2', -0.3, 2.13),
+  contactor('K3', 'Contator 3', 0.1, 2.13),
+  contactor('K4', 'Contator 4', 0.5, 2.13),
   {
     id: 'SUP',
     kind: 'supply',
     title: 'Chave geral',
-    x: -0.8,
+    x: -0.805,
     y: 1.04,
-    w: 0.3,
+    w: 0.19,
     h: 0.5,
     terminals: [
-      ...col('SUP', ['24V', '0V', '1R', '1S', '1T', '1N'], 0.105, 0.19, 0.045, 'left'),
-      { id: 'SUP.PE', label: 'PE', x: 0.105, y: 0.19 - 6 * 0.045, lab: 'left', ground: true },
+      ...col('SUP', ['24V', '0V', '1R', '1S', '1T', '1N'], 0.055, 0.19, 0.045, 'left'),
+      { id: 'SUP.PE', label: 'PE', x: 0.055, y: 0.19 - 6 * 0.045, lab: 'left', ground: true },
     ],
   },
-  buttons('B12', -0.55, 1, 2),
-  buttons('B34', -0.35, 3, 4),
-  leds('L123', -0.15, [1, 2, 3]),
-  leds('L456', 0.05, [4, 5, 6]),
+  {
+    id: 'EM',
+    kind: 'emergency',
+    title: 'Botão de Emergência 1',
+    x: -0.615,
+    y: 1.04,
+    w: 0.19,
+    h: 0.5,
+    terminals: [
+      { id: 'EM.11', label: '11', x: 0.0, y: -0.06, lab: 'right' },
+      { id: 'EM.12', label: '12', x: 0.0, y: -0.2, lab: 'right' },
+    ],
+  },
+  buttons('B12', -0.42, 1, 2),
+  buttons('B34', -0.22, 3, 4),
+  leds('L123', -0.025, [1, 2, 3]),
+  leds('L456', 0.165, [4, 5, 6]),
   {
     id: 'INV',
     kind: 'inverter-io',
     title: 'Inversor',
-    x: 0.525,
+    x: 0.5975,
     y: 1.04,
-    w: 0.29,
+    w: 0.205,
     h: 0.5,
     terminals: [
       ioT('R', 'R', 0, 0.195, 'below'),
@@ -169,6 +192,11 @@ const GROUP_NAMES = {
   RT: 'Relé temporizador 1',
   K1: 'Contator 1',
   K2: 'Contator 2',
+  DJ2: 'Disjuntor 2',
+  RT2: 'Relé temporizador 2',
+  K3: 'Contator 3',
+  K4: 'Contator 4',
+  EM: 'Botão de emergência 1',
   INV: 'Inversor',
   MOT: 'Motor',
 };

@@ -18,7 +18,7 @@ export function texOf(canvas, aniso = 8) {
   return t;
 }
 
-const INK = '#2b2b2b';
+const INK = '#1b1b1b';
 
 function screw(ctx, x, y, r = 9) {
   ctx.fillStyle = '#9ea3a6';
@@ -57,13 +57,17 @@ export function moduleCanvas(m) {
   const py = y => (m.h / 2 - y) * PPM;
   return canvasOf(W, H, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, '#dcddd8');
-    g.addColorStop(1, '#cfd1cc');
+    g.addColorStop(0, '#c9c7be');
+    g.addColorStop(1, '#b9b7ad');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#a9aca8';
+    ctx.strokeStyle = '#8f8d84';
     ctx.lineWidth = 4;
     ctx.strokeRect(2, 2, w - 4, h - 4);
+    for (let i = 0; i < 1800; i++) {
+      ctx.fillStyle = `rgba(${i % 2 ? '255,255,255' : '0,0,0'},0.035)`;
+      ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+    }
     screw(ctx, 20, 20);
     screw(ctx, w - 20, 20);
     screw(ctx, 20, h - 20);
@@ -73,7 +77,7 @@ export function moduleCanvas(m) {
     ctx.lineWidth = 3;
     ctx.textBaseline = 'middle';
     const text = (s, x, y, size = 22, align = 'center', bold = false) => {
-      ctx.font = `${bold ? 'bold ' : ''}${size}px Arial, Helvetica, sans-serif`;
+      ctx.font = `${bold ? 'bold ' : ''}${Math.round(size * 1.22)}px Arial, Helvetica, sans-serif`;
       ctx.textAlign = align;
       ctx.fillText(s, x, y);
     };
@@ -97,16 +101,16 @@ export function moduleCanvas(m) {
         void gy;
         continue;
       }
-      const size = m.kind === 'inverter-io' ? 21 : 22;
-      if (t.lab === 'above') text(t.label, x, y - 36, size);
-      else if (t.lab === 'below') text(t.label, x, y + 36, size);
-      else if (t.lab === 'left') text(t.label, x - 32, y, size, 'right');
-      else text(t.label, x + 32, y, size, 'left');
+      const size = m.kind === 'inverter-io' ? 18 : 24;
+      if (t.lab === 'above') text(t.label, x, y - 50, size);
+      else if (t.lab === 'below') text(t.label, x, y + 50, size);
+      else if (t.lab === 'left') text(t.label, x - 42, y, size, 'right');
+      else text(t.label, x + 42, y, size, 'left');
     }
 
     switch (m.kind) {
       case 'contactor': {
-        text(m.title, px(-0.185), py(0.232), 21, 'left');
+        text(m.title, px(-0.19), py(0.228), 30, 'left', true);
         const cols = m.terminals.slice(0, 8);
         cols.forEach((t, i) => {
           const x = px(t.x);
@@ -132,7 +136,7 @@ export function moduleCanvas(m) {
         break;
       }
       case 'timer': {
-        text(m.title, px(-0.13), py(0.232), 20, 'left');
+        text(m.title, px(-0.19), py(0.228), 28, 'left', true);
         const x = px(-0.1);
         line(x, py(0.045), x, py(-0.045));
         ctx.strokeRect(x - 16, py(-0.045), 32, py(-0.105) - py(-0.045));
@@ -152,8 +156,8 @@ export function moduleCanvas(m) {
         break;
       }
       case 'breaker': {
-        text(m.title, px(-0.145), py(0.236), 21, 'left');
-        for (const x0 of [-0.07, -0.02, 0.03]) {
+        text(m.title, px(-0.19), py(0.228), 30, 'left', true);
+        for (const x0 of [-0.13, -0.08, -0.03]) {
           const x = px(x0);
           line(x, py(0.0), x, py(-0.03));
           line(x, py(-0.03), x + 14, py(-0.085));
@@ -162,22 +166,45 @@ export function moduleCanvas(m) {
           line(x, py(-0.14), x, py(-0.205));
         }
         ctx.setLineDash([9, 6]);
-        line(px(-0.085), py(-0.055), px(0.04), py(-0.055));
+        line(px(-0.145), py(-0.055), px(-0.02), py(-0.055));
+        line(px(-0.17), py(-0.055), px(-0.17), py(-0.12));
         ctx.setLineDash([]);
+        ctx.strokeRect(px(-0.18), py(-0.02), 26, 26);
+        for (const x0 of [0.1, 0.16]) {
+          const x = px(x0);
+          line(x, py(0.0), x, py(-0.07));
+          line(x, py(-0.12), x, py(-0.205));
+          line(x, py(-0.12), x + 14, py(-0.07));
+        }
+        break;
+      }
+      case 'emergency': {
+        text('Botão de', px(0), py(0.235), 21, 'center', true);
+        text('Emergência 1', px(0), py(0.205), 21, 'center', true);
+        ctx.beginPath();
+        ctx.arc(px(0), py(0.12), 0.026 * PPM, 0, Math.PI * 2);
+        ctx.strokeStyle = '#8b8f92';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.strokeStyle = INK;
+        line(px(-0.03), py(-0.06), px(-0.03), py(-0.2));
+        line(px(-0.03), py(-0.06), px(0.0), py(-0.06));
+        line(px(-0.03), py(-0.2), px(0.0), py(-0.2));
+        ctx.strokeRect(px(-0.045), py(-0.11), 30, 26);
         break;
       }
       case 'supply': {
-        text('CHAVE GERAL', px(-0.04), py(0.15), 16, 'center', true);
-        text('BOTÃO DE', px(-0.04), py(-0.075), 14, 'center', true);
-        text('EMERGÊNCIA', px(-0.04), py(-0.095), 14, 'center', true);
+        text('CHAVE GERAL', px(-0.03), py(0.15), 14, 'center', true);
+        text('BOTÃO DE', px(-0.03), py(-0.075), 12, 'center', true);
+        text('EMERGÊNCIA', px(-0.03), py(-0.095), 12, 'center', true);
         ctx.beginPath();
-        ctx.arc(px(-0.04), py(0.06), 0.052 * PPM, 0, Math.PI * 2);
+        ctx.arc(px(-0.03), py(0.06), 0.045 * PPM, 0, Math.PI * 2);
         ctx.strokeStyle = '#8b8f92';
         ctx.lineWidth = 4;
         ctx.stroke();
         ctx.fillStyle = INK;
-        text('0', px(-0.095), py(0.112), 16, 'center', true);
-        text('1', px(0.015), py(0.112), 16, 'center', true);
+        text('0', px(-0.075), py(0.1), 14, 'center', true);
+        text('1', px(0.015), py(0.1), 14, 'center', true);
         break;
       }
       case 'buttons': {
@@ -237,7 +264,7 @@ export function moduleCanvas(m) {
         sec('Saída a Transistor e Saída Analógica', -0.075);
         sec('Fontes', -0.15);
         sec('Saída Motor Trifásico', -0.2);
-        text('R10K', px(-0.125), py(-0.176), 13, 'center');
+        text('R10K', px(-0.0975), py(-0.205), 11, 'center');
         void T_;
         break;
       }

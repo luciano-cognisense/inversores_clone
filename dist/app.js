@@ -339,7 +339,7 @@ $('#b-reset').onclick = () =>
         lab.reset();
         cancelCable();
         shownStep = -1;
-        scene.setView('geral', 0.8);
+        scene.setView('amplo', 0.8);
         afterChange();
       },
     },

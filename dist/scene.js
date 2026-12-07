@@ -16,13 +16,13 @@ import {
   rotorCanvas,
 } from './textures.js';
 
-export const INV_POS = { x: 0.265, y: 1.04 };
+export const INV_POS = { x: 0.3775, y: 1.04 };
 export const VIEWS = {
-  geral: { pos: [0.5, 1.45, 1.75], target: [0.05, 1.28, 0] },
-  amplo: { pos: [0.6, 1.7, 3.6], target: [0.3, 1.2, 0.1] },
-  painel: { pos: [0.0, 1.5, 2.0], target: [-0.1, 1.3, 0] },
-  inversor: { pos: [0.4, 1.15, 0.95], target: [0.4, 1.08, 0.03] },
-  display: { pos: [0.265, 1.17, 0.42], target: [0.265, 1.165, 0.05] },
+  geral: { pos: [0.5, 1.5, 1.9], target: [-0.1, 1.4, 0] },
+  amplo: { pos: [0.6, 1.9, 3.8], target: [0.3, 1.4, 0.1] },
+  painel: { pos: [0.0, 1.55, 2.3], target: [-0.1, 1.5, 0] },
+  inversor: { pos: [0.55, 1.15, 0.95], target: [0.5, 1.08, 0.03] },
+  display: { pos: [0.3775, 1.17, 0.42], target: [0.3775, 1.165, 0.05] },
   motor: { pos: [1.05, 1.4, 2.0], target: [1.25, 0.95, 0.35] },
   placa: { pos: [1.3, 1.45, 0.95], target: [1.3, 1.08, 0.32] },
 };
@@ -126,7 +126,7 @@ export class LabScene {
     this.ray = new T.Raycaster();
     this.pointer = new T.Vector2();
     this.bindPointer();
-    this.setView('geral', 0);
+    this.setView('amplo', 0);
     new ResizeObserver(() => this.resize()).observe(container);
     this.resize();
     this.clock = new T.Clock();
@@ -137,29 +137,38 @@ export class LabScene {
 
   buildBench() {
     const g = this.world;
-    /* Bancada azul sob o painel e mesa branca do motor. */
-    box(g, -0.15, 0.695, 0.43, 1.86, 0.05, 0.92, '#1a3fd0', 0.1, 0.45);
-    box(g, -0.15, 0.665, 0.43, 1.88, 0.02, 0.94, '#1b1d20');
-    for (const x of [-1.0, 0.7]) for (const z of [0.05, 0.85]) box(g, x, 0.33, z, 0.05, 0.66, 0.05, '#9aa4aa', 0.6);
-    box(g, 1.35, 0.7, 0.4, 1.0, 0.04, 1.1, '#eef0f1', 0.1, 0.5);
-    for (const x of [0.92, 1.78]) for (const z of [-0.12, 0.9]) box(g, x, 0.34, z, 0.04, 0.68, 0.04, '#9aa4aa', 0.6);
+    /* Bancada: tampo azul grosso com borda escura, estrutura metálica e mesa clara sob o motor. */
+    box(g, -0.1, 0.7, 0.45, 1.98, 0.06, 0.98, '#1236c9', 0.15, 0.4);
+    box(g, -0.1, 0.665, 0.45, 2.0, 0.03, 1.0, '#14161a', 0.3, 0.5);
+    box(g, -0.1, 0.645, 0.45, 1.9, 0.02, 0.9, '#8a949b', 0.6, 0.45);
+    for (const x of [-1.04, 0.84]) for (const z of [-0.03, 0.9]) box(g, x, 0.32, z, 0.06, 0.64, 0.06, '#aab3b8', 0.6, 0.4);
+    box(g, -0.1, 0.22, 0.45, 1.9, 0.04, 0.06, '#aab3b8', 0.6, 0.4);
+    box(g, 1.35, 0.7, 0.4, 1.0, 0.04, 1.1, '#e9e6dc', 0.05, 0.6);
+    for (const x of [0.92, 1.78]) for (const z of [-0.12, 0.9]) box(g, x, 0.34, z, 0.04, 0.68, 0.04, '#b7bcc0', 0.6);
   }
 
   buildRack() {
     const g = this.world;
-    box(g, -0.14, 1.31, -0.075, 1.72, 1.2, 0.03, '#a3adb3', 0.5);
-    for (const x of [-0.99, 0.69]) box(g, x, 1.31, -0.03, 0.05, 1.2, 0.12, '#8e9aa2', 0.65);
-    for (const [y, h] of [
-      [1.865, 0.04],
-      [1.31, 0.035],
-      [0.78, 0.04],
-    ])
-      box(g, -0.15, y, -0.02, 1.7, h, 0.1, '#7e8a92', 0.65);
+    const X0 = -0.9,
+      X1 = 0.7,
+      cx = (X0 + X1) / 2,
+      W = X1 - X0;
+    /* Fundo e montantes do rack. */
+    box(g, cx, 1.59, -0.075, W + 0.06, 1.72, 0.03, '#9aa3a8', 0.5);
+    for (const x of [X0 - 0.03, X1 + 0.03]) {
+      box(g, x, 1.59, -0.03, 0.06, 1.74, 0.13, '#b9c1c6', 0.7, 0.35);
+      box(g, x, 1.59, 0.037, 0.02, 1.74, 0.004, '#8e979c', 0.7);
+    }
+    /* Travessas entre as fileiras, com filete azul na frente. */
+    for (const y of [0.765, 1.3125, 1.8575, 2.405]) {
+      box(g, cx, y, -0.02, W + 0.12, 0.046, 0.1, '#a7b0b5', 0.7, 0.35);
+      box(g, cx, y, 0.032, W + 0.12, 0.006, 0.004, '#2c6cb0', 0.2, 0.5);
+    }
     this.modMesh = {};
     for (const m of MODULES) {
       if (m.kind === 'motor-box') continue;
-      const front = new T.MeshStandardMaterial({ map: texOf(moduleCanvas(m)), roughness: 0.72, metalness: 0.05 });
-      const side = mat('#8e9499');
+      const front = new T.MeshStandardMaterial({ map: texOf(moduleCanvas(m)), roughness: 0.62, metalness: 0.06 });
+      const side = mat('#7d7d76');
       const p = new T.Mesh(new T.BoxGeometry(m.w - 0.004, m.h - 0.004, 0.012), [side, side, side, side, front, side]);
       p.position.set(m.x, m.y, -0.006);
       p.receiveShadow = true;
@@ -175,9 +184,9 @@ export class LabScene {
       Y = m.y;
     switch (m.kind) {
       case 'contactor': {
-        box(g, X, Y + 0.16, 0.022, 0.09, 0.1, 0.045, '#d9dcdd', 0.2);
-        box(g, X - 0.02, Y + 0.17, 0.047, 0.03, 0.055, 0.008, '#1a3a9a');
-        box(g, X + 0.02, Y + 0.17, 0.047, 0.03, 0.055, 0.008, '#c9ccce');
+        box(g, X + 0.06, Y + 0.17, 0.03, 0.12, 0.1, 0.06, '#d9dcdd', 0.2);
+        box(g, X + 0.035, Y + 0.18, 0.062, 0.035, 0.06, 0.008, '#1a3a9a');
+        box(g, X + 0.085, Y + 0.18, 0.062, 0.035, 0.06, 0.008, '#c9ccce');
         break;
       }
       case 'timer': {
@@ -197,17 +206,17 @@ export class LabScene {
         break;
       }
       case 'breaker': {
-        box(g, X - 0.035, Y + 0.145, 0.035, 0.085, 0.12, 0.07, '#4b5258', 0.3);
-        box(g, X - 0.035, Y + 0.185, 0.072, 0.07, 0.03, 0.01, '#2a6fb5');
-        box(g, X - 0.035, Y + 0.13, 0.072, 0.05, 0.05, 0.01, '#14181b');
+        box(g, X - 0.08, Y + 0.16, 0.035, 0.1, 0.13, 0.07, '#aab4bd', 0.3);
+        box(g, X - 0.08, Y + 0.2, 0.072, 0.085, 0.03, 0.01, '#2a6fb5');
+        box(g, X - 0.08, Y + 0.145, 0.072, 0.06, 0.05, 0.01, '#14181b');
         /* Alavanca liga/desliga (clicável). */
         const lever = new T.Group();
-        lever.position.set(X - 0.035, Y + 0.115, 0.074);
+        lever.position.set(X - 0.08, Y + 0.13, 0.074);
         const arm = box(lever, 0, 0.018, 0, 0.022, 0.045, 0.02, '#101214', 0.2);
         const tip = box(lever, 0, 0.04, 0, 0.026, 0.012, 0.024, '#d9d9d9', 0.2);
         g.add(lever);
         const hit = new T.Mesh(new T.BoxGeometry(0.06, 0.07, 0.05), new T.MeshBasicMaterial({ visible: false }));
-        hit.position.set(X - 0.035, Y + 0.14, 0.09);
+        hit.position.set(X - 0.08, Y + 0.155, 0.09);
         hit.userData.switch = 'breaker';
         g.add(hit);
         this.pickSwitches.push(hit);
@@ -217,7 +226,7 @@ export class LabScene {
         break;
       }
       case 'supply': {
-        const kx = X - 0.04,
+        const kx = X - 0.03,
           ky = Y + 0.06;
         cyl(g, kx, ky, 0.012, 0.045, 0.014, '#2b2f33', 'z', 0.5);
         const knob = new T.Group();
@@ -233,8 +242,13 @@ export class LabScene {
         g.add(hit);
         this.pickSwitches.push(hit);
         /* Botão de emergência. */
-        cyl(g, X - 0.04, Y - 0.15, 0.015, 0.032, 0.02, '#d8d8d8', 'z', 0.3);
-        cyl(g, X - 0.04, Y - 0.15, 0.03, 0.024, 0.02, '#e2321e', 'z', 0.1, 0.35);
+        cyl(g, X - 0.03, Y - 0.15, 0.015, 0.032, 0.02, '#d8d8d8', 'z', 0.3);
+        cyl(g, X - 0.03, Y - 0.15, 0.03, 0.024, 0.02, '#e2321e', 'z', 0.1, 0.35);
+        break;
+      }
+      case 'emergency': {
+        cyl(g, X, Y + 0.12, 0.014, 0.034, 0.02, '#d8d8d8', 'z', 0.3);
+        cyl(g, X, Y + 0.12, 0.03, 0.026, 0.026, '#e2461e', 'z', 0.1, 0.35);
         break;
       }
       case 'buttons': {
@@ -251,8 +265,8 @@ export class LabScene {
         break;
       }
       case 'inverter-io': {
-        cyl(g, X - 0.0825, Y - 0.176, 0.012, 0.028, 0.022, '#17191b', 'z', 0.3);
-        box(g, X - 0.0825, Y - 0.176 + 0.016, 0.026, 0.006, 0.018, 0.006, '#f0f0f0');
+        cyl(g, X - 0.0675, Y - 0.176, 0.012, 0.028, 0.022, '#17191b', 'z', 0.3);
+        box(g, X - 0.0675, Y - 0.176 + 0.016, 0.026, 0.006, 0.018, 0.006, '#f0f0f0');
         break;
       }
     }
@@ -262,9 +276,9 @@ export class LabScene {
     const ids = Object.keys(TERMINALS);
     this.termIds = ids;
     const n = ids.length;
-    const core = new T.CylinderGeometry(0.0085, 0.0085, 0.018, 16).rotateX(Math.PI / 2);
-    const rim = new T.CylinderGeometry(0.0125, 0.0125, 0.005, 20).rotateX(Math.PI / 2);
-    const hit = new T.SphereGeometry(0.019, 8, 6);
+    const core = new T.CylinderGeometry(0.0105, 0.0105, 0.018, 16).rotateX(Math.PI / 2);
+    const rim = new T.CylinderGeometry(0.0155, 0.0155, 0.005, 20).rotateX(Math.PI / 2);
+    const hit = new T.SphereGeometry(0.022, 8, 6);
     this.termCore = new T.InstancedMesh(core, mat('#0c0c0d', 0.5, 0.35), n);
     this.termRim = new T.InstancedMesh(rim, mat('#a8aaac', 0.8, 0.3), n);
     this.termHit = new T.InstancedMesh(hit, new T.MeshBasicMaterial({ visible: false }), n);
@@ -430,7 +444,7 @@ export class LabScene {
 
   switchPos(name) {
     const m = MODULES.find(k => k.id === (name === 'supply' ? 'SUP' : 'DJ'));
-    return name === 'supply' ? new T.Vector3(m.x - 0.04, m.y + 0.06, 0.06) : new T.Vector3(m.x - 0.035, m.y + 0.14, 0.1);
+    return name === 'supply' ? new T.Vector3(m.x - 0.03, m.y + 0.06, 0.06) : new T.Vector3(m.x - 0.08, m.y + 0.155, 0.1);
   }
 
   keyPos(key) {
