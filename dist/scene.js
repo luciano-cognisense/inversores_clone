@@ -18,14 +18,15 @@ import {
 
 export const INV_POS = { x: 0.265, y: 1.04 };
 export const VIEWS = {
-  geral: { pos: [0.6, 1.7, 3.6], target: [0.3, 1.2, 0.1] },
+  geral: { pos: [0.5, 1.45, 1.75], target: [0.05, 1.28, 0] },
+  amplo: { pos: [0.6, 1.7, 3.6], target: [0.3, 1.2, 0.1] },
   painel: { pos: [0.0, 1.5, 2.0], target: [-0.1, 1.3, 0] },
   inversor: { pos: [0.4, 1.15, 0.95], target: [0.4, 1.08, 0.03] },
   display: { pos: [0.265, 1.17, 0.42], target: [0.265, 1.165, 0.05] },
   motor: { pos: [1.05, 1.4, 2.0], target: [1.25, 0.95, 0.35] },
   placa: { pos: [1.3, 1.45, 0.95], target: [1.3, 1.08, 0.32] },
 };
-export const VIEW_CYCLE = ['geral', 'painel', 'inversor', 'motor'];
+export const VIEW_CYCLE = ['painel', 'inversor', 'motor', 'amplo', 'geral'];
 
 const matCache = new Map();
 function mat(color, metalness = 0, roughness = 0.58) {

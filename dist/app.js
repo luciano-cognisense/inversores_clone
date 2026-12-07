@@ -138,25 +138,9 @@ addEventListener('keyup', e => {
   }
 });
 
-/* ---------------------------------------------------------------- dica */
-function showHint() {
-  const h = lab.hint();
-  ui.hint = h;
-  $('#hint').hidden = !h.text;
-  $('#hint').textContent = h.text;
-  if (h.camera) scene.setView(h.camera, 0.9);
-  refreshHalos();
-}
-function clearHint() {
-  if (!ui.hint) return;
-  ui.hint = null;
-  $('#hint').hidden = true;
-  refreshHalos();
-}
-
 function refreshHalos() {
   const list = [];
-  if (ui.from) for (const t of lab.partnersOf(ui.from)) list.push({ pos: scene.terminalPos(t), color: '#2bd35a', size: 0.05 });
+  if (ui.from && ui.guides !== false) for (const t of lab.partnersOf(ui.from)) list.push({ pos: scene.terminalPos(t), color: '#2bd35a', size: 0.05 });
   if (ui.from) list.push({ pos: scene.terminalPos(ui.from), color: '#ffd33d', size: 0.05 });
   const h = ui.hint;
   if (h) {
@@ -168,22 +152,46 @@ function refreshHalos() {
 }
 
 /* ---------------------------------------------------------------- etapas / objetivo */
+const ICON = {
+  eye: '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+};
 let shownStep = -1;
 function renderObjective() {
   const s = STEPS[lab.step];
-  $('#step-n').textContent = `ETAPA ${s.n}`;
-  $('#step-text').textContent = lab.finished ? 'Exercício concluído! ' + s.text : s.text;
-  $('#tray').hidden = !(lab.step === 0 && !lab.finished);
+  $('#side-text').textContent = `${lab.finished ? '' : ''}${s.n === '1' ? '1.' : s.n} ${s.text}`.replace('1. ', '1. ');
+  $('#b-add').hidden = $('#b-remove').hidden = false;
   if (shownStep !== lab.step) {
     shownStep = lab.step;
     cancelCable();
     clearHint();
-    renderDocs();
+    if (winMode === 'docs') renderDocs();
   }
 }
+function showHint() {
+  const h = lab.hint();
+  ui.hint = h;
+  $('#side-hint').hidden = !h.text;
+  $('#side-hint').textContent = h.text;
+  if (h.camera) scene.setView(h.camera, 0.9);
+  refreshHalos();
+}
+function clearHint() {
+  if (!ui.hint) return;
+  ui.hint = null;
+  $('#side-hint').hidden = true;
+  refreshHalos();
+}
+$('#b-hint').onclick = showHint;
+$('#side-toggle').onclick = () => $('#side').classList.toggle('open');
+$('#b-panel').onclick = () => $('#side').classList.toggle('open');
+$('#tray-toggle').onclick = () => $('#tray').classList.toggle('open');
+$('#sw-guides').onchange = e => {
+  ui.guides = e.target.checked;
+  refreshHalos();
+};
+ui.guides = true;
 
-$('#btn-hint').onclick = showHint;
-$('#btn-verify').onclick = () => {
+$('#b-verify').onclick = () => {
   const r = lab.verify();
   if (!r.ok) toast(r.msg, 'err');
   else if (r.finished) {
@@ -196,6 +204,11 @@ $('#btn-verify').onclick = () => {
     scene.setView(next === 'factory' || next === 'test' ? 'inversor' : 'motor', 1);
   }
   afterChange();
+};
+let viewIdx = 0;
+$('#b-view').onclick = () => {
+  viewIdx = (viewIdx + 1) % VIEW_CYCLE.length;
+  scene.setView(VIEW_CYCLE[viewIdx], 0.9);
 };
 
 function afterChange() {
@@ -215,50 +228,70 @@ function save() {
 }
 
 /* ---------------------------------------------------------------- bandeja de cabos */
-const colorsEl = $('#colors');
+const coil = hex =>
+  `<svg viewBox="0 0 48 48" style="stroke:${hex}"><ellipse cx="24" cy="26" rx="15" ry="10" /><ellipse cx="24" cy="26" rx="10" ry="6.5"/><path d="M9 26C4 22 5 12 8 8M39 26c5-4 4-14 1-18" /><path d="M6 6l4 4M42 6l-4 4" stroke="#999"/></svg>`;
+const NAMES = { vermelho: 'Vermelho', preto: 'Preto', azul: 'Azul', verde: 'Verde' };
+const cablesEl = $('#cables');
 for (const c of CABLE_COLORS) {
   const b = document.createElement('button');
-  b.style.background = c.hex;
-  b.title = c.id[0].toUpperCase() + c.id.slice(1);
-  b.dataset.id = c.id;
+  b.className = 'cab' + (c.id === ui.color ? ' on' : '');
+  b.innerHTML = `<div class="im">${coil(c.hex)}</div>${NAMES[c.id]}`;
   b.onclick = () => {
     ui.color = c.id;
     scene.color = c.id;
     scene.updatePreview();
-    colorsEl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    cablesEl.querySelectorAll('.cab').forEach(x => x.classList.toggle('on', x === b));
+    setMode('add');
   };
-  if (c.id === ui.color) b.classList.add('on');
-  colorsEl.append(b);
+  cablesEl.append(b);
 }
 function setMode(m) {
   ui.mode = m;
   scene.mode = m;
-  $('#mode-add').classList.toggle('on', m === 'add');
-  $('#mode-remove').classList.toggle('on', m === 'remove');
+  $('#b-add').classList.toggle('on', m === 'add');
+  $('#b-remove').classList.toggle('on', m === 'remove');
   cancelCable();
   scene.setCableHighlight(null);
 }
-$('#mode-add').onclick = () => setMode('add');
-$('#mode-remove').onclick = () => setMode('remove');
-$('#clear-all').onclick = () => {
-  lab.cables.slice().forEach(c => lab.removeCable(c.id));
-  afterChange();
-};
+$('#b-add').onclick = () => setMode('add');
+$('#b-remove').onclick = () => setMode('remove');
 
 /* ---------------------------------------------------------------- câmera */
-document.querySelectorAll('[data-view]').forEach(b => (b.onclick = () => scene.setView(b.dataset.view, 0.9)));
-$('#zoom-in').onclick = () => scene.zoom(0.7);
-$('#zoom-out').onclick = () => scene.zoom(1.4);
+$('#b-full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
 
-/* ---------------------------------------------------------------- menu e modais */
-const menu = $('#menu');
-$('#btn-menu').onclick = e => {
-  menu.hidden = !menu.hidden;
-  e.stopPropagation();
-};
-addEventListener('pointerdown', e => {
-  if (!menu.hidden && !e.target.closest('#menu,#btn-menu')) menu.hidden = true;
-});
+/* ---------------------------------------------------------------- janelas */
+let winMode = null; // 'docs' | 'pages'
+let winPages = [];
+let winIdx = 0;
+let winScale = 1;
+function openWin(mode, pages, idx = 0, arrows = false) {
+  winMode = mode;
+  winPages = pages;
+  winIdx = idx;
+  $('#win').hidden = false;
+  $('#win-card').classList.toggle('arrows', arrows);
+  $('#w-minus').hidden = $('#w-plus').hidden = mode !== 'docs';
+  renderWin();
+  $('#b-docs').classList.toggle('on', mode === 'docs');
+}
+function closeWin() {
+  $('#win').hidden = true;
+  winMode = null;
+  $('#b-docs').classList.remove('on');
+}
+function renderWin() {
+  const p = winPages[winIdx];
+  $('#win-body').innerHTML = typeof p.html === 'function' ? p.html() : p.html;
+  $('#win-body').style.fontSize = 1.05 * winScale + 'rem';
+  $('#w-title').textContent = p.title || '';
+  $('#w-prev').disabled = winIdx === 0;
+  $('#w-next').disabled = winIdx === winPages.length - 1;
+}
+$('#w-close').onclick = closeWin;
+$('#w-prev').onclick = () => winIdx > 0 && (winIdx--, renderWin());
+$('#w-next').onclick = () => winIdx < winPages.length - 1 && (winIdx++, renderWin());
+$('#w-plus').onclick = () => ((winScale = Math.min(1.8, winScale + 0.15)), renderWin());
+$('#w-minus').onclick = () => ((winScale = Math.max(0.7, winScale - 0.15)), renderWin());
 
 function modal(html, actions) {
   $('#modal-body').innerHTML = html;
@@ -276,150 +309,89 @@ function modal(html, actions) {
   }
   $('#modal').hidden = false;
 }
-
 function conclusion() {
-  modal('<h2>Parabéns! 🎉</h2><p>Você concluiu a prática de partida do motor trifásico com inversor de frequência.</p><p>Continue explorando: altere a frequência e inverta a rotação à vontade.</p>', [
-    { label: 'Continuar', primary: true },
-  ]);
+  modal('<h2>Parabéns!</h2><p>Você concluiu a prática de partida do motor trifásico com inversor de frequência.</p><p>Continue explorando: altere a frequência e inverta a rotação à vontade.</p>', [{ label: 'Continuar', primary: true }]);
 }
 
-menu.addEventListener('click', e => {
-  const act = e.target.dataset.act;
-  if (!act) return;
-  menu.hidden = true;
-  if (act === 'tutorial')
-    modal(
-      `<h2>Tutorial</h2><ul>
-      <li><b>Câmera:</b> arraste para girar, role para aproximar, use os botões Geral, Painel, Inversor e Motor.</li>
-      <li><b>Cabos:</b> clique em um borne e depois em outro. Os círculos verdes mostram os destinos possíveis. Use <i>Remover cabo</i> para retirar.</li>
-      <li><b>Chaves:</b> clique na chave geral e no disjuntor para energizar.</li>
-      <li><b>Inversor:</b> clique nas teclas da IHM (segure ▲ ▼ para repetir). Teclado: setas, Enter e Esc.</li>
-      <li><b>Olhos:</b> clique no ícone do olho para conferir dados na placa do motor e no display.</li>
-      <li><b>Verificar etapa</b> confirma o que foi feito; <b>Dica</b> mostra o próximo passo.</li></ul>`,
-      [{ label: 'Fechar', primary: true }],
-    );
-  else if (act === 'ementa')
-    modal(
-      `<h2>Ementa</h2><ol style="list-style:none;padding:0">${STEPS.map((s, i) => `<li>${i < lab.step || lab.finished ? '✅' : i === lab.step ? '▶️' : '⬜'} <b>${s.n}</b> ${s.text}</li>`).join('')}</ol>`,
-      [{ label: 'Fechar', primary: true }],
-    );
-  else if (act === 'docs') openDocs();
-  else if (act === 'fullscreen') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
-  else if (act === 'reset')
-    modal('<h2>Reiniciar</h2><p>Todo o progresso será apagado. Deseja reiniciar o laboratório?</p>', [
-      { label: 'Cancelar' },
-      {
-        label: 'Reiniciar',
-        primary: true,
-        fn: () => {
-          lab.reset();
-          cancelCable();
-          shownStep = -1;
-          scene.setView('geral', 0.8);
-          afterChange();
-        },
+const CHALLENGE = `<h2>Configuração e partida de motor elétrico utilizando inversor de frequência</h2>
+<h3>Desafio</h3>
+<p>A partir da situação apresentada, os alunos deverão realizar a parametrização básica de um inversor de frequência com base nos dados de placa do motor disponível, garantindo a compatibilidade elétrica do sistema.</p>
+<p>Em seguida, deverão executar as conexões necessárias, configurar o equipamento e realizar a partida do motor por meio da interface do inversor, utilizando o modo de controle local.</p>
+<p>Durante a atividade, espera-se que os alunos interpretem corretamente as informações técnicas, tomem decisões quanto à parametrização e instalação, identifiquem possíveis inconsistências e validem o funcionamento do sistema, assegurando uma operação segura e eficiente.</p>`;
+const ementaPage = () =>
+  `<h2>Ementa da prática</h2><ol style="list-style:none;padding:0;font-size:1.15em">${STEPS.map((s, i) => `<li style="margin:.6em 0">${i < lab.step || lab.finished ? '✅' : i === lab.step ? '▶️' : '⬜'} <b>${s.n}</b> ${s.text}</li>`).join('')}</ol>`;
+const TUTORIAL = [
+  { html: '<h2>Tutorial</h2><h3>Câmera</h3><p>Arraste com o mouse para girar a visão e use a roda para aproximar. O botão <b>Alternar visão</b> percorre os pontos de vista da bancada.</p>' },
+  { html: '<h2>Tutorial</h2><h3>Cabos</h3><p>Escolha a cor na bandeja <b>Cabos</b>, clique em um borne e depois em outro. Os círculos verdes mostram os destinos possíveis. Use <b>Remover Cabo</b> e clique no cabo para retirá-lo.</p>' },
+  { html: '<h2>Tutorial</h2><h3>Painel e inversor</h3><p>Clique na chave geral e no disjuntor para energizar. No inversor, clique nas teclas da IHM (segure ▲ ▼ para repetir). O teclado também funciona: setas, Enter e Esc.</p>' },
+  { html: '<h2>Tutorial</h2><h3>Etapas</h3><p>Clique no ícone do olho para conferir dados na placa do motor e no display. <b>Verificar etapa</b> confirma o que foi feito e <b>Dica</b> mostra o próximo passo.</p>' },
+];
+$('#b-ementa').onclick = () => openWin('pages', [{ html: CHALLENGE }, { html: ementaPage }], 0, true);
+$('#b-tut').onclick = () => openWin('pages', TUTORIAL, 0, true);
+$('#b-docs').onclick = () => (winMode === 'docs' ? closeWin() : openDocs());
+$('#b-reset').onclick = () =>
+  modal('<h2>Reiniciar</h2><p>Todo o progresso será apagado. Deseja reiniciar o laboratório?</p>', [
+    { label: 'Cancelar' },
+    {
+      label: 'Reiniciar',
+      primary: true,
+      fn: () => {
+        lab.reset();
+        cancelCable();
+        shownStep = -1;
+        scene.setView('geral', 0.8);
+        afterChange();
       },
-    ]);
-});
+    },
+  ]);
 
 /* ---------------------------------------------------------------- material técnico */
-let docPage = null;
-let docScale = 1;
 function circuitSvg() {
-  const cab = (x1, y1, x2, y2, c = '#222') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="2"/>`;
-  const txt = (s, x, y, a = 'middle', sz = 12, w = 400) => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="${sz}" font-weight="${w}" font-family="Arial">${s}</text>`;
+  const t = (s, x, y, a = 'middle', sz = 9) => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="${sz}" font-family="Arial" fill="#222">${s}</text>`;
+  const l = (x1, y1, x2, y2, c = '#d33', w = 1, d = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${d ? `stroke-dasharray="${d}"` : ''}/>`;
   let g = '';
-  const xs = [70, 110, 150];
-  ['R', 'S', 'T'].forEach((p, i) => {
-    g += txt(p, xs[i], 22) + cab(xs[i], 28, xs[i], 70);
-    g += `<rect x="${xs[i] - 9}" y="70" width="18" height="30" fill="#fff" stroke="#222" stroke-width="2"/>` + cab(xs[i], 100, xs[i], 150);
-    g += txt(`${i * 2 + 1}`, xs[i] + 14, 68, 'start', 10) + txt(`${i * 2 + 2}`, xs[i] + 14, 118, 'start', 10);
-    g += cab(xs[i], 150, xs[i], 190);
+  const X = [80, 111, 142],
+    PE = 173;
+  ['L1', 'L2', 'L3', 'PE'].forEach((n, i) => {
+    const x = i < 3 ? X[i] : PE;
+    g += t(n, x, 12) + `<circle cx="${x}" cy="22" r="3.5" fill="#fff" stroke="#222"/>` + l(x, 26, x, i < 3 ? 80 : 540, i < 3 ? '#222' : '#2a8a3a', 1, i < 3 ? '' : '3 3');
   });
-  g += txt('SUP', 20, 40, 'start', 11, 700) + txt('Q1 – Disjuntor', 190, 88, 'start', 12, 700);
-  g += `<rect x="40" y="190" width="150" height="70" rx="8" fill="#e6ecf2" stroke="#26307a" stroke-width="3"/>` + txt('CFW500', 115, 218, 'middle', 15, 700) + txt('R   S   T', 115, 240, 'middle', 12) + txt('Inversor de frequência', 115, 255, 'middle', 10);
-  const ux = [260, 300, 340];
-  ['U', 'V', 'W'].forEach((p, i) => {
-    g += cab(80 + i * 40, 260, 80 + i * 40, 290) + cab(80 + i * 40, 290, ux[i], 290) + cab(ux[i], 290, ux[i], 330);
-    g += txt(p, 80 + i * 40, 280, 'middle', 10) + txt(['U1', 'V1', 'W1'][i], ux[i], 345, 'middle', 11);
+  g += t('-X', 66, 24, 'end', 8);
+  X.forEach((x, i) => {
+    g += t(String(i + 1), x + 8, 88, 'start', 8) + l(x, 100, x - 10, 124, '#222') + `<rect x="${x - 8}" y="140" width="16" height="12" fill="#fff" stroke="#222"/>` + t('>', x, 150, 'middle', 9);
+    g += l(x, 124, x, 140, '#222') + l(x, 152, x, 205, '#c33') + t(String(i * 2 + 2), x + 8, 168, 'start', 8);
   });
-  g += `<circle cx="300" cy="390" r="44" fill="#fff" stroke="#222" stroke-width="3"/>` + txt('M', 300, 396, 'middle', 22, 700) + txt('3~', 300, 412, 'middle', 12);
-  g += cab(ux[0], 346, ux[0], 352) + cab(300, 346, 300, 346);
-  g += txt('Fechamento estrela: U2–V2–W2 interligados', 300, 458, 'middle', 12, 700);
-  g += cab(190, 130, 190, 130);
-  g += `<path d="M 36 232 L 20 232 L 20 470 L 262 470" fill="none" stroke="#1f9a3a" stroke-width="2" stroke-dasharray="6 4"/>` + txt('PE', 14, 225, 'end', 11, 700);
-  return `<svg viewBox="0 0 400 480" role="img" aria-label="Projeto elétrico">${g}</svg>`;
-}
-
-function docHtml(id) {
-  switch (id) {
-    case 'circuit':
-      return `<h3>Projeto elétrico</h3>${circuitSvg()}<p><b>Ligações do projeto:</b></p><ol>${import_wiring()}</ol>`;
-    case 'plate':
-      return `<h3>Placa de identificação do motor</h3><img alt="Placa do motor" src="${PLATE_URL()}">`;
-    case 'factory':
-      return `<h3>Parâmetros de fábrica</h3><p>Use o parâmetro <b>P0204</b> (Carrega parâmetros) para restaurar o padrão:</p><table><tr><th>Valor</th><th>Ação</th></tr><tr><td>5</td><td>Carrega padrão de fábrica para 60 Hz</td></tr><tr><td>6</td><td>Carrega padrão de fábrica para 50 Hz</td></tr></table><p>Rede e motor deste laboratório operam em 60 Hz.</p>`;
-    case 'params':
-      return `<h3>Dados de placa e parâmetros</h3><table><tr><th>Parâmetro</th><th>Descrição</th></tr>${MOTOR_TARGETS.map(t => `<tr><td>${paramName(t.n)}</td><td>${t.text}${t.check ? ' (verificar)' : ''}</td></tr>`).join('')}</table>`;
-  }
-  return '';
-}
-function import_wiring() {
-  return WIRING_OPS.map(p => `<li>${opPhrase(p)}</li>`).join('');
+  g += t('1', 36, 122, 'start', 8) + `<rect x="46" y="112" width="18" height="18" fill="#fff" stroke="#222"/>`;
+  g += `<rect x="62" y="205" width="100" height="96" fill="#fff" stroke="#222"/>`;
+  g += t('INV', 40, 250, 'start', 9) + `<rect x="82" y="220" width="56" height="20" fill="#fff" stroke="#222"/><rect x="82" y="240" width="56" height="20" fill="#fff" stroke="#222"/><rect x="82" y="260" width="56" height="20" fill="#fff" stroke="#222"/>`;
+  X.forEach((x, i) => (g += l(x, 301, x, 380, '#c33') + t(['U', 'V', 'W'][i], x, 316, 'middle', 8) + t(['U1', 'V1', 'W1'][i], x, 372, 'middle', 8)));
+  g += `<circle cx="127" cy="410" r="27" fill="#fff" stroke="#222"/>` + t('M', 127, 408, 'middle', 9) + t('3 ~', 127, 424, 'middle', 9) + t('M', 82, 414, 'end', 9);
+  g += l(PE, 380, PE, 410, '#2a8a3a', 1, '3 3') + l(PE, 410, 154, 410, '#222');
+  return `<svg class="doc" viewBox="0 0 220 450" role="img" aria-label="Projeto elétrico" style="max-height:30rem">${g}</svg>`;
 }
 let plateUrl = null;
-function PLATE_URL() {
-  return (plateUrl ||= nameplateCanvas().toDataURL());
-}
-const DOC_TITLES = { circuit: 'Projeto elétrico', plate: 'Placa do motor', factory: 'Parâmetros de fábrica', params: 'Dados do motor' };
-
-function renderDocs() {
-  const pages = lab.docs();
-  if (!pages.includes(docPage)) docPage = pages[0];
-  const tabs = $('#dtabs');
-  tabs.innerHTML = '';
-  for (const p of pages) {
-    const b = document.createElement('button');
-    b.textContent = DOC_TITLES[p];
-    b.className = p === docPage ? 'on' : '';
-    b.onclick = () => {
-      docPage = p;
-      renderDocs();
-    };
-    tabs.append(b);
-  }
-  $('#dbody').innerHTML = docHtml(docPage);
-  $('#dbody').style.fontSize = 14 * docScale + 'px';
-}
+const PLATE = () => (plateUrl ||= nameplateCanvas().toDataURL());
+const DOC_PAGES = {
+  circuit: { title: 'Projeto elétrico', html: () => `<div style="text-align:center">${circuitSvg()}</div><ol style="font-size:.85em">${WIRING_OPS.map(p => `<li>${opPhrase(p)}</li>`).join('')}</ol>` },
+  plate: { title: 'Etiqueta do motor', html: () => `<img alt="Etiqueta do motor" src="${PLATE()}" style="margin-top:1rem">` },
+  factory: {
+    title: 'Parâmetros de fábrica',
+    html: () => `<h2>Parâmetros de fábrica</h2><p>Use o parâmetro <b>P0204</b> (Carrega parâmetros):</p><table><tr><th>Valor</th><th>Ação</th></tr><tr><td>5</td><td>Carrega padrão de fábrica para 60 Hz</td></tr><tr><td>6</td><td>Carrega padrão de fábrica para 50 Hz</td></tr></table><p>Rede e motor deste laboratório operam em 60 Hz.</p>`,
+  },
+  params: {
+    title: 'Dados do motor',
+    html: () => `<h2>Dados de placa</h2><table><tr><th>Parâmetro</th><th>Descrição</th></tr>${MOTOR_TARGETS.map(t => `<tr><td>${paramName(t.n)}</td><td>${t.text}${t.check ? ' (verificar)' : ''}</td></tr>`).join('')}</table>`,
+  },
+};
 function openDocs() {
-  $('#docs').hidden = false;
-  renderDocs();
+  openWin('docs', lab.docs().map(id => DOC_PAGES[id]), 0, false);
 }
-$('#d-close').onclick = () => ($('#docs').hidden = true);
-$('#d-plus').onclick = () => {
-  docScale = Math.min(1.8, docScale + 0.15);
-  renderDocs();
-};
-$('#d-minus').onclick = () => {
-  docScale = Math.max(0.7, docScale - 0.15);
-  renderDocs();
-};
-{
-  const w = $('#docs');
-  let d = null;
-  $('.dhead').addEventListener('pointerdown', e => {
-    if (e.target.closest('button')) return;
-    const r = w.getBoundingClientRect();
-    d = { dx: e.clientX - r.left, dy: e.clientY - r.top };
-    e.target.setPointerCapture(e.pointerId);
-  });
-  $('.dhead').addEventListener('pointermove', e => {
-    if (!d) return;
-    w.style.left = Math.max(0, e.clientX - d.dx) + 'px';
-    w.style.top = Math.max(0, e.clientY - d.dy) + 'px';
-    w.style.right = 'auto';
-  });
-  $('.dhead').addEventListener('pointerup', () => (d = null));
+function renderDocs() {
+  if (winMode !== 'docs') return;
+  const cur = winPages[winIdx]?.title;
+  winPages = lab.docs().map(id => DOC_PAGES[id]);
+  winIdx = Math.max(0, winPages.findIndex(p => p.title === cur));
+  renderWin();
 }
 
 /* ---------------------------------------------------------------- olhos (hotspots) */
@@ -432,7 +404,7 @@ function updateEyes(s) {
       if (!el) {
         el = eyeEls[id] = document.createElement('div');
         el.className = 'eye';
-        el.textContent = '👁';
+        el.innerHTML = ICON.eye;
         el.onclick = () => {
           if (lab.observe(id)) {
             toast(id === 'plate' ? 'Dados da placa conferidos.' : 'Parâmetro conferido.', 'ok');
@@ -478,7 +450,7 @@ function frame(dt, s) {
   s.setSwitchState('supply', lab.switches.supply);
   s.setSwitchState('breaker', lab.switches.breaker);
   updateEyes(s);
-  $('#fps').textContent = s.fps + ' FPS';
+  $('#fps').textContent = 'FPS: ' + s.fps;
   const now = performance.now();
   if (now - ui.lastSave > 1500) {
     ui.lastSave = now;
@@ -496,6 +468,6 @@ if (!localStorage.getItem(SAVE_KEY + '-seen')) {
   try {
     localStorage.setItem(SAVE_KEY + '-seen', '1');
   } catch {}
-  $('#menu [data-act=tutorial]').click();
+  $('#b-ementa').click();
 }
 window.__lab = { lab, scene, ui, VIEW_CYCLE };
