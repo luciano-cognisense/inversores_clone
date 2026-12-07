@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratório Digital · Partida do motor trifásico com inversor de frequência</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="eyes"></div>
+
+<header id="top">
+  <button id="btn-menu" class="round" aria-label="Menu" title="Menu">☰</button>
+  <div id="title"><b>Laboratório Digital</b><span>Partida do motor trifásico com inversor de frequência</span></div>
+  <div id="fps"></div>
+</header>
+
+<nav id="menu" hidden>
+  <button data-act="tutorial">Tutorial</button>
+  <button data-act="ementa">Ementa</button>
+  <button data-act="docs">Material técnico</button>
+  <button data-act="fullscreen">Tela cheia</button>
+  <button data-act="reset" class="danger">Reiniciar</button>
+</nav>
+
+<section id="objective">
+  <div class="tabs"><span class="tab on">Objetivo</span></div>
+  <div class="body">
+    <div class="steplab" id="step-n"></div>
+    <p id="step-text"></p>
+    <div id="hint" hidden></div>
+    <div class="row">
+      <button id="btn-hint" class="ghost">Dica</button>
+      <button id="btn-verify" class="primary">Verificar etapa</button>
+    </div>
+  </div>
+</section>
+
+<div id="cams">
+  <button data-view="geral" title="Visão geral">Geral</button>
+  <button data-view="painel" title="Painel">Painel</button>
+  <button data-view="inversor" title="Inversor">Inversor</button>
+  <button data-view="motor" title="Motor">Motor</button>
+  <span class="sep"></span>
+  <button id="zoom-out" title="Afastar">−</button>
+  <button id="zoom-in" title="Aproximar">+</button>
+</div>
+
+<div id="tray" hidden>
+  <div class="trays-title">Cabos</div>
+  <div id="colors"></div>
+  <button id="mode-add" class="on">Adicionar cabo</button>
+  <button id="mode-remove">Remover cabo</button>
+  <button id="clear-all" class="ghost">Remover todos</button>
+</div>
+
+<div id="tip" hidden></div>
+<div id="toasts"></div>
+
+<div id="docs" hidden>
+  <div class="dhead"><b>Material técnico</b>
+    <span class="dctl"><button id="d-minus" title="Diminuir">−</button><button id="d-plus" title="Aumentar">+</button><button id="d-close" title="Fechar">×</button></span>
+  </div>
+  <div id="dtabs"></div>
+  <div id="dbody"></div>
+</div>
+
+<div id="modal" hidden><div class="card" role="dialog" aria-modal="true"><div id="modal-body"></div><div id="modal-actions" class="row"></div></div></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
