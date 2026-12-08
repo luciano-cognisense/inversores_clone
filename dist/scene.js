@@ -331,9 +331,12 @@ export class LabScene {
     const g = this.world;
     const { x, y } = INV_POS;
     box(g, x, y, 0.025, HMI.w, HMI.h, 0.05, '#d5d8dc', 0.15);
+    const invTex = new T.TextureLoader().load('./img/inversor.jpg');
+    invTex.colorSpace = T.SRGBColorSpace;
+    invTex.anisotropy = 8;
     const face = new T.Mesh(
       new T.PlaneGeometry(HMI.w, HMI.h),
-      new T.MeshStandardMaterial({ map: texOf(hmiFaceCanvas()), roughness: 0.55 }),
+      new T.MeshStandardMaterial({ map: invTex, roughness: 0.55 }),
     );
     face.position.set(x, y, 0.0505);
     g.add(face);
