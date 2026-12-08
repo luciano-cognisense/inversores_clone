@@ -378,14 +378,17 @@ export class LabScene {
     this.rotor.add(disc);
     g.add(this.rotor);
     /* Placa de identificação (clicável) sobre o corpo, inclinada para o aluno. */
+    const plateTex = new T.TextureLoader().load('./img/placa.jpg');
+    plateTex.colorSpace = T.SRGBColorSpace;
+    plateTex.anisotropy = 8;
     const plate = new T.Group();
-    plate.position.set(mc.x, mc.y + 0.12, mc.z + 0.01);
+    plate.position.set(mc.x, mc.y + 0.135, mc.z + 0.01);
     plate.rotation.x = -Math.PI / 2 + 0.75;
-    const p = new T.Mesh(new T.PlaneGeometry(0.19, 0.122), new T.MeshStandardMaterial({ map: texOf(nameplateCanvas(), 8), roughness: 0.5, metalness: 0.2 }));
+    const p = new T.Mesh(new T.PlaneGeometry(0.19, 0.1415), new T.MeshStandardMaterial({ map: plateTex, roughness: 0.5, metalness: 0.2 }));
     p.position.z = 0.003;
     p.userData.eye = 'plate';
     plate.add(p);
-    box(plate, 0, 0, 0, 0.196, 0.128, 0.004, '#404446', 0.5);
+    box(plate, 0, 0, 0, 0.196, 0.147, 0.004, '#404446', 0.5);
     g.add(plate);
     this.pickEyes.push(p);
     this.anchors = { plate: new T.Vector3(mc.x, mc.y + 0.2, mc.z + 0.05), display: new T.Vector3(INV_POS.x, INV_POS.y + 0.2, 0.06) };

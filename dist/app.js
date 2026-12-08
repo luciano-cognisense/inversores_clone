@@ -286,6 +286,7 @@ function renderWin() {
   $('#win-body').innerHTML = typeof p.html === 'function' ? p.html() : p.html;
   $('#win-body').style.fontSize = 1.05 * winScale + 'rem';
   $('#w-title').textContent = p.title || '';
+  $('#win-card').classList.toggle('tutw', !!p.tut);
   $('#w-prev').disabled = winIdx === 0;
   $('#w-next').disabled = winIdx === winPages.length - 1;
 }
@@ -316,12 +317,12 @@ function conclusion() {
 }
 
 const TITLE = '<h2>Configuração e partida de motor elétrico utilizando inversor de frequência</h2>';
-const illus = `<svg class="doc" viewBox="0 0 220 170" style="width:15rem;display:block;margin:1rem auto;background:#fff;border-radius:.8rem;stroke:none"><g font-family="Arial" font-size="8" fill="#222"><text x="14" y="12">R</text><text x="26" y="12">S</text><text x="38" y="12">T</text></g>${[16, 28, 40].map(x => `<circle cx="${x}" cy="18" r="2.4" fill="#111"/><line x1="${x}" y1="20" x2="${x}" y2="${130 - (x - 16) / 3}" stroke="#555" stroke-width="1"/>`).join('')}<rect x="10" y="40" width="40" height="28" rx="3" fill="#d8201f"/><rect x="78" y="14" width="40" height="88" rx="6" fill="#dfe6ee" stroke="#8aa" stroke-width="1"/><rect x="86" y="24" width="24" height="22" rx="2" fill="#d6ee4a"/><text x="98" y="39" font-size="9" text-anchor="middle" font-family="Arial">60.0</text><circle cx="98" cy="62" r="9" fill="#2b4aa8"/><text x="98" y="94" font-size="6" text-anchor="middle" font-family="Arial">CFW500</text><line x1="64" y1="130" x2="64" y2="110" stroke="#555"/><line x1="16" y1="130" x2="64" y2="130" stroke="#555"/><path d="M96 104 V150 H150" stroke="#e33" fill="none"/><path d="M106 104 V146 H146" stroke="#e33" fill="none"/><path d="M116 104 V142 H142" stroke="#e33" fill="none"/><ellipse cx="170" cy="128" rx="30" ry="22" fill="#4a7fd6"/><rect x="140" y="112" width="12" height="32" fill="#3a6bc2"/></svg>`;
+const illus = `<img class="doc" alt="" src="./img/ilustra1.jpg" style="width:12.5rem;display:block;margin:.8rem auto 0;border-radius:.8rem">`;
 const CONTEXT = `${TITLE}<h3 class="sub">Contextualização</h3><p>Em ambientes industriais, o uso de inversores de frequência é amplamente aplicado para o acionamento e controle de motores elétricos, proporcionando maior eficiência, proteção e flexibilidade operacional. Para que esses sistemas funcionem corretamente, é fundamental que o profissional seja capaz de interpretar os dados de placa do motor, configurar adequadamente os parâmetros do inversor e garantir a compatibilidade entre os equipamentos utilizados.</p><p>Neste contexto, o inversor de frequência disponível possui alimentação <b>trifásica</b> em <b>380 Vca</b> e saída trifásica em <b>380 Vca</b>, exigindo atenção quanto à correta seleção e ligação do motor. A configuração inicial do equipamento encontra-se com parâmetros de fábrica, sendo necessário realizar os ajustes conforme a aplicação.</p>${illus}`;
 const CHALLENGE = `${TITLE}<h3 class="sub">Desafio</h3><p>A partir da situação apresentada, os alunos deverão realizar a parametrização básica de um inversor de frequência com base nos dados de placa do motor disponível, garantindo a compatibilidade elétrica do sistema.</p><p>Em seguida, deverão executar as conexões necessárias, configurar o equipamento e realizar a partida do motor por meio da interface do inversor, utilizando o modo de controle local.</p><p>Durante a atividade, espera-se que os alunos interpretem corretamente as informações técnicas, tomem decisões quanto à parametrização e instalação, identifiquem possíveis inconsistências e validem o funcionamento do sistema, assegurando uma operação segura e eficiente.</p>`;
-const tut = (h, t) => ({ html: `<h2>Tutorial</h2><h3 style="margin:.2rem 0 .4rem;font-size:1.25rem;color:#222">${h}</h3><p>${t}</p>` });
+const tut = (h, t, img) => ({ tut: true, html: `<div style="display:flex;gap:2rem;align-items:center">${img ? `<img alt="" src="./img/${img}" style="width:44%;border-radius:.6rem">` : ''}<div><h2>Tutorial</h2><h3 style="margin:.2rem 0 .4rem;font-size:1.25rem;color:#222">${h}</h3><p>${t}</p></div></div>` });
 const TUTORIAL = [
-  tut('Menu esquerdo', 'Seu centro de recursos. Acesse materiais de apoio para consulta, valide o exercício ao finalizar as tarefas e configure opções adicionais do sistema.'),
+  tut('Menu esquerdo', 'Seu centro de recursos. Acesse materiais de apoio para consulta, valide o exercício ao finalizar as tarefas e configure opções adicionais do sistema.', 'tut-menu.jpg'),
   tut('Aba direita', 'Seu guia de acompanhamento. Consulte o objetivo principal da etapa atual e obtenha dicas direcionadas sempre que precisar de ajuda para avançar.'),
   tut('Alternar visão', 'Alterne rapidamente entre ângulos pré-definidos para focar em pontos de interesse ou componentes específicos do equipamento.'),
   tut('Ajuste manual da câmera', '<b>Computador (mouse):</b> mantenha pressionado o botão do meio ou o botão direito e mova o mouse para girar e ajustar a visão livremente.<br><b>Dispositivos touch:</b> faça o movimento de pinça com dois dedos para aproximar ou afastar o zoom e arraste a tela para movimentar o campo de visão.'),
@@ -377,7 +378,7 @@ const PLATE = () => (plateUrl ||= nameplateCanvas().toDataURL());
 const tbl = (head, rows) => `<table class="tbl" style="margin-top:3rem"><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
 const DOC_PAGES = {
   circuit: { title: 'Projeto elétrico', html: () => `<div style="text-align:center">${circuitSvg()}</div>` },
-  plate: { title: 'Etiqueta do motor', html: () => `<img alt="Etiqueta do motor" src="${PLATE()}" style="margin-top:2rem">` },
+  plate: { title: 'Etiqueta do motor', html: () => `<img alt="Etiqueta do motor" src="./img/placa.jpg" style="margin-top:2rem;border-radius:.6rem">` },
   factory: { title: 'Parametrização Inicial de Fábrica', html: () => tbl(['PARÂMETRO', 'Função', 'Valor', 'Ajuste de fábrica'], [['P204', 'Carrega/Salva parâmetros', '0 a 4= Sem Função<br>5= Carrega 60Hz<br>6= Carrega 50Hz', '0']]) },
   params: {
     title: 'Tabela parâmetros',

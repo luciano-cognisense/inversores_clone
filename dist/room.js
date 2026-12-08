@@ -24,7 +24,7 @@ const plane = (parent, tex, x, y, z, w, h, ry = 0, basic = false) => {
   return m;
 };
 
-function posterTex() {
+function posterTexVec() {
   return canvasTex(512, 720, (c, w, h) => {
     c.fillStyle = '#f1a91c';
     c.fillRect(0, 0, w, h);
@@ -169,8 +169,10 @@ export function buildRoom({ scene, box, cyl, mat }) {
   box(g, 0.7, 2.47, 0.0, 0.13, 0.06, 0.1, '#c4251f');
   const black = new T.CatmullRomCurve3([new T.Vector3(-0.5, 2.9, 0.4), new T.Vector3(-0.1, 2.5, 0.2), new T.Vector3(0.4, 2.45, 0.0)]);
   g.add(new T.Mesh(new T.TubeGeometry(black, 12, 0.008, 5), mat('#111')));
-  /* Cartazes. */
-  for (const x of [-2.0, 2.9]) plane(g, posterTex(), x, 1.75, Z0 + 0.005, 0.8, 1.14);
+  /* Cartazes (recorte real). */
+  const ptex = new T.TextureLoader().load('./img/cartaz.jpg');
+  ptex.colorSpace = T.SRGBColorSpace;
+  for (const x of [-2.0, 2.9]) plane(g, ptex, x, 1.75, Z0 + 0.005, 0.85, 0.76);
   /* Quadro branco, avisos e quadro elétrico (parede de fundo, à direita do rack). */
   box(g, 1.75, 1.55, Z0 + 0.02, 1.1, 0.75, 0.03, '#d7dadc', 0.3);
   plane(g, boardTex(), 1.75, 1.55, Z0 + 0.04, 1.04, 0.69);
