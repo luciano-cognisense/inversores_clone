@@ -150,8 +150,8 @@ function refreshHalos() {
   scene.setHalos(list);
   const boxes = [];
   if (h) {
-    if (h.switches.length) boxes.push({ x: -0.805, y: 1.04, w: 0.19, h: 0.5 });
-    if (h.keys.length) boxes.push({ x: 0.3775, y: 1.04 + 0.12, w: 0.2, h: 0.23, z: 0.058 });
+    if (h.switches.length) boxes.push({ x: -0.805, y: 1.1, w: 0.19, h: 0.443 });
+    if (h.keys.length) boxes.push({ x: 0.3775, y: 1.1 + 0.12, w: 0.2, h: 0.23, z: 0.058 });
     if (h.camera === 'motor' || h.camera === 'placa') boxes.push({ x: 1.3, y: 0.9, w: 0.5, h: 0.26, z: 0.45 });
   }
   scene.setHintBoxes(boxes);

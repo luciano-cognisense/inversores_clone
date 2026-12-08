@@ -13,52 +13,60 @@ const col = (mod, labels, x, y0, pitch, lab = 'left') =>
 const CONTACTOR_TOP = ['A1', '1', '3', '5', '13', '21', '53', '61'];
 const CONTACTOR_BOT = ['A2', '2', '4', '6', '14', '22', '54', '62'];
 
-function contactor(id, title, x, y = 1.585) {
+/* Medidas extraídas de capturas do laboratório original (m, relativas ao centro de cada placa). */
+export const ROW_TOP = 2.13;
+export const ROW_MID = 1.615;
+export const ROW_BOT = 1.1;
+export const PANEL_W = 0.38;
+export const PANEL_H = 0.443;
+
+const CK_X = [-0.1501, -0.1073, -0.0643, -0.0215, 0.0215, 0.0643, 0.1073, 0.1501];
+const place = (mod, ids, xs, y, lab, labels = ids) => ids.map((l, i) => ({ id: `${mod}.${l}`, label: labels[i], x: xs[i], y, lab }));
+
+function contactor(id, title, x, y = ROW_MID) {
   return {
     id,
     kind: 'contactor',
     title,
     x,
     y,
-    w: 0.4,
-    h: 0.5,
-    terminals: [
-      ...row(id, CONTACTOR_TOP, 0.045, -0.1575, 0.045, 'above'),
-      ...row(id, CONTACTOR_BOT, -0.195, -0.1575, 0.045, 'below'),
-    ],
+    w: PANEL_W,
+    h: PANEL_H,
+    terminals: [...place(id, CONTACTOR_TOP, CK_X, -0.0254, 'above'), ...place(id, CONTACTOR_BOT, CK_X, -0.1785, 'below', CONTACTOR_TOP)],
   };
 }
 
+const BTN_ROWS = [0.1425, 0.1065, 0.0705, 0.0346];
+const BTN_ROWS2 = [-0.0765, -0.1124, -0.1485, -0.1843];
 function buttons(id, x, a, b) {
-  /* Dois botões empilhados: a e b são os números dos botões (ex.: 1 e 2). */
+  /* Dois botões empilhados, cada um com quatro contatos (11/12, 13/14, 21/22, 23/24). */
   const terms = [];
-  const sec = (n, top, base) => {
-    const [t1, t2, t3, t4] = base;
-    terms.push(
-      { id: `B${n}.${t1}`, label: t1, x: -0.065, y: top - 0.125, lab: 'left' },
-      { id: `B${n}.${t2}`, label: t2, x: 0.065, y: top - 0.125, lab: 'right' },
-      { id: `B${n}.${t3}`, label: t3, x: -0.065, y: top - 0.185, lab: 'left' },
-      { id: `B${n}.${t4}`, label: t4, x: 0.065, y: top - 0.185, lab: 'right' },
-    );
+  const sec = (n, ys) => {
+    [['11', '12'], ['13', '14'], ['21', '22'], ['23', '24']].forEach(([l, r], i) => {
+      terms.push(
+        { id: `B${n}.${l}`, label: l, x: -0.0555, y: ys[i], lab: 'left' },
+        { id: `B${n}.${r}`, label: r, x: 0.0535, y: ys[i], lab: 'right' },
+      );
+    });
   };
-  sec(a, 0.245, ['11', '12', '13', '14']);
-  sec(b, 0.0, ['21', '22', '23', '24']);
-  return { id, kind: 'buttons', title: `Botão ${a}`, title2: `Botão ${b}`, nums: [a, b], x, y: 1.04, w: 0.2, h: 0.5, terminals: terms };
+  sec(a, BTN_ROWS);
+  sec(b, BTN_ROWS2);
+  return { id, kind: 'buttons', title: `Botão ${a}`, title2: `Botão ${b}`, nums: [a, b], x, y: ROW_BOT, w: 0.19, h: PANEL_H, terminals: terms };
 }
 
+const LED_Y = [0.1116, -0.0254, -0.1627];
 function leds(id, x, nums) {
   const terms = [];
   nums.forEach((n, i) => {
-    const top = 0.25 - i * 0.1667;
     terms.push(
-      { id: `L${n}.X1`, label: 'X1', x: -0.07, y: top - 0.128, lab: 'below' },
-      { id: `L${n}.X2`, label: 'X2', x: 0.07, y: top - 0.128, lab: 'below' },
+      { id: `L${n}.X1`, label: 'X1', x: -0.0535, y: LED_Y[i], lab: 'below' },
+      { id: `L${n}.X2`, label: 'X2', x: 0.0552, y: LED_Y[i], lab: 'below' },
     );
   });
-  return { id, kind: 'leds', title: 'LED', nums, x, y: 1.04, w: 0.19, h: 0.5, terminals: terms };
+  return { id, kind: 'leds', title: 'LED', nums, x, y: ROW_BOT, w: 0.19, h: PANEL_H, terminals: terms };
 }
 
-const IO_X = [-0.0675, -0.0225, 0.0225, 0.0675];
+const IO_X = [-0.0815, -0.0315, 0.0185, 0.0685];
 const ioT = (label, id, ci, y, lab = 'below') => ({ id: `INV.${id}`, label, x: IO_X[ci], y, lab });
 
 const breaker = (id, title, x, y) => ({
@@ -67,15 +75,15 @@ const breaker = (id, title, x, y) => ({
   title,
   x,
   y,
-  w: 0.4,
-  h: 0.5,
+  w: PANEL_W,
+  h: PANEL_H,
   terminals: [
-    ...row(id, ['1', '3', '5'], 0.0, -0.13, 0.05, 'below'),
-    ...row(id, ['2', '4', '6'], -0.205, -0.13, 0.05, 'below'),
-    { id: `${id}.13`, label: '13', x: 0.1, y: 0.0, lab: 'above' },
-    { id: `${id}.21`, label: '21', x: 0.16, y: 0.0, lab: 'above' },
-    { id: `${id}.14`, label: '14', x: 0.1, y: -0.205, lab: 'below' },
-    { id: `${id}.22`, label: '22', x: 0.16, y: -0.205, lab: 'below' },
+    ...place(id, ['1', '3', '5'], [-0.1054, -0.0587, -0.0118], -0.0054, 'rb'),
+    ...place(id, ['2', '4', '6'], [-0.1109, -0.0641, -0.0174], -0.1902, 'rt'),
+    { id: `${id}.13`, label: '13', x: 0.0873, y: -0.0054, lab: 'rb' },
+    { id: `${id}.21`, label: '21', x: 0.1371, y: -0.0054, lab: 'rb' },
+    { id: `${id}.14`, label: '14', x: 0.0805, y: -0.1902, lab: 'rt' },
+    { id: `${id}.22`, label: '22', x: 0.1304, y: -0.1902, lab: 'rt' },
   ],
 });
 const timer = (id, title, x, y) => ({
@@ -84,19 +92,17 @@ const timer = (id, title, x, y) => ({
   title,
   x,
   y,
-  w: 0.4,
-  h: 0.5,
+  w: PANEL_W,
+  h: PANEL_H,
   terminals: [
-    ...row(id, ['A1', 'B1', '16', '18', '26', '28'], 0.045, -0.1, 0.04, 'above'),
-    { id: `${id}.A2`, label: 'A2', x: -0.1, y: -0.195, lab: 'below' },
-    { id: `${id}.15`, label: '15', x: -0.02, y: -0.195, lab: 'below' },
-    { id: `${id}.25`, label: '25', x: 0.06, y: -0.195, lab: 'below' },
+    ...place(id, ['A1', 'B1', '16', '18', '26', '28'], [-0.1273, -0.078, -0.0212, 0.0213, 0.078, 0.1208], -0.0567, 'above'),
+    ...place(id, ['A2', '15', '25'], [-0.1273, 0.0175, 0.1167], -0.1965, 'rt'),
   ],
 });
 
 export const MODULES = [
-  breaker('DJ', 'Disjuntor', -0.7, 1.585),
-  timer('RT', 'Relé Temporizador 1', -0.3, 1.585),
+  breaker('DJ', 'Disjuntor', -0.7, ROW_MID),
+  timer('RT', 'Relé Temporizador 1', -0.3, ROW_MID),
   contactor('K1', 'Contator 1', 0.1),
   contactor('K2', 'Contator 2', 0.5),
   {
@@ -104,32 +110,30 @@ export const MODULES = [
     kind: 'fuse',
     title: 'Fusível',
     x: -0.7,
-    y: 2.13,
-    w: 0.4,
-    h: 0.5,
+    y: ROW_TOP,
+    w: PANEL_W,
+    h: PANEL_H,
     terminals: [
-      { id: 'FU.A1', label: 'A1', x: -0.14, y: 0.02, lab: 'above' },
-      { id: 'FU.1', label: '1', x: -0.08, y: 0.02, lab: 'above' },
-      { id: 'FU.3', label: '3', x: -0.02, y: 0.02, lab: 'above' },
-      { id: 'FU.A2', label: 'A2', x: -0.14, y: -0.12, lab: 'below' },
-      { id: 'FU.2', label: '2', x: -0.08, y: -0.12, lab: 'below' },
-      { id: 'FU.4', label: '4', x: -0.02, y: -0.12, lab: 'below' },
+      { id: 'FU.A1', label: 'A1', x: -0.1346, y: 0.0574, lab: 'above' },
+      { id: 'FU.1', label: '1', x: -0.0916, y: 0.0574, lab: 'above' },
+      { id: 'FU.A2', label: 'A2', x: -0.1347, y: -0.0552, lab: 'below' },
+      { id: 'FU.2', label: '2', x: -0.0917, y: -0.0553, lab: 'below' },
     ],
   },
-  timer('RT2', 'Relé Temporizador 2', -0.3, 2.13),
-  contactor('K3', 'Contator 3', 0.1, 2.13),
-  contactor('K4', 'Contator 4', 0.5, 2.13),
+  timer('RT2', 'Relé Temporizador 2', -0.3, ROW_TOP),
+  contactor('K3', 'Contator 3', 0.1, ROW_TOP),
+  contactor('K4', 'Contator 4', 0.5, ROW_TOP),
   {
     id: 'SUP',
     kind: 'supply',
     title: 'Chave geral',
     x: -0.805,
-    y: 1.04,
+    y: ROW_BOT,
     w: 0.19,
-    h: 0.5,
+    h: PANEL_H,
     terminals: [
-      ...col('SUP', ['24V', '0V', '1R', '1S', '1T', '1N'], 0.055, 0.19, 0.045, 'left'),
-      { id: 'SUP.PE', label: 'PE', x: 0.055, y: 0.19 - 6 * 0.045, lab: 'left', ground: true },
+      ...['24V', '0V', '1R', '1S', '1T', '1N'].map((l, i) => ({ id: `SUP.${l}`, label: l, x: 0.073, y: 0.1518 - i * 0.0488, lab: 'above' })),
+      { id: 'SUP.PE', label: 'PE', x: 0.073, y: -0.14, lab: 'above', ground: true },
     ],
   },
   {
@@ -137,12 +141,12 @@ export const MODULES = [
     kind: 'emergency',
     title: 'Botão de Emergência 1',
     x: -0.615,
-    y: 1.04,
+    y: ROW_BOT,
     w: 0.19,
-    h: 0.5,
+    h: PANEL_H,
     terminals: [
-      { id: 'EM.11', label: '11', x: 0.0, y: -0.06, lab: 'right' },
-      { id: 'EM.12', label: '12', x: 0.0, y: -0.2, lab: 'right' },
+      { id: 'EM.11', label: '11', x: 0.0005, y: -0.043, lab: 'right' },
+      { id: 'EM.12', label: '12', x: 0.0005, y: -0.1797, lab: 'right' },
     ],
   },
   buttons('B12', -0.42, 1, 2),
@@ -154,34 +158,34 @@ export const MODULES = [
     kind: 'inverter-io',
     title: 'Inversor',
     x: 0.5975,
-    y: 1.04,
+    y: ROW_BOT,
     w: 0.205,
-    h: 0.5,
+    h: PANEL_H,
     terminals: [
-      ioT('R', 'R', 0, 0.195, 'below'),
-      ioT('S', 'S', 1, 0.195, 'below'),
-      ioT('T', 'T', 2, 0.195, 'below'),
-      { ...ioT('PE', 'PE', 3, 0.195, 'below'), ground: true },
-      ioT('DI1', 'DI1', 0, 0.12),
-      ioT('DI2', 'DI2', 1, 0.12),
-      ioT('DI3', 'DI3', 2, 0.12),
-      ioT('DI4', 'DI4', 3, 0.12),
-      ioT('+', '+', 0, 0.048),
-      ioT('AI1', 'AI1', 2, 0.048),
-      ioT('Ref.', 'REF', 0, -0.027),
-      ioT('NO', 'NO', 1, -0.027),
-      ioT('COM', 'COM', 2, -0.027),
-      ioT('NC', 'NC', 3, -0.027),
-      ioT('-', 'GND2', 0, -0.102),
-      ioT('DO2', 'DO2', 1, -0.102),
-      ioT('AO1', 'AO1', 2, -0.102),
-      ioT('24+', '24P', 1, -0.176),
-      ioT('GND', 'GND', 2, -0.176),
-      ioT('10+', '10P', 3, -0.176),
-      ioT('U', 'U', 0, -0.225, 'above'),
-      ioT('V', 'V', 1, -0.225, 'above'),
-      ioT('W', 'W', 2, -0.225, 'above'),
-      { ...ioT('PE', 'PEo', 3, -0.225, 'above'), ground: true },
+      ioT('R', 'R', 0, 0.192, 'below'),
+      ioT('S', 'S', 1, 0.192, 'below'),
+      ioT('T', 'T', 2, 0.192, 'below'),
+      { ...ioT('PE', 'PE', 3, 0.192, 'below'), ground: true },
+      ioT('DI1', 'DI1', 0, 0.128),
+      ioT('DI2', 'DI2', 1, 0.128),
+      ioT('DI3', 'DI3', 2, 0.128),
+      ioT('DI4', 'DI4', 3, 0.128),
+      ioT('+', '+', 0, 0.0696),
+      ioT('AI1', 'AI1', 2, 0.0696),
+      ioT('Ref.', 'REF', 0, 0.0076),
+      ioT('NO', 'NO', 1, 0.0076),
+      ioT('COM', 'COM', 2, 0.0076),
+      ioT('NC', 'NC', 3, 0.0076),
+      ioT('-', 'GND2', 0, -0.0543),
+      ioT('DO2', 'DO2', 1, -0.0543),
+      ioT('AO1', 'AO1', 2, -0.0543),
+      ioT('24+', '24P', 1, -0.114),
+      ioT('GND', 'GND', 2, -0.114),
+      ioT('10+', '10P', 3, -0.114),
+      ioT('U', 'U', 0, -0.184, 'below'),
+      ioT('V', 'V', 1, -0.184, 'below'),
+      ioT('W', 'W', 2, -0.184, 'below'),
+      { ...ioT('PE', 'PEo', 3, -0.184, 'below'), ground: true },
     ],
   },
   {

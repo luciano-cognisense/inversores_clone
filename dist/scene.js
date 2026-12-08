@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { buildRoom } from './room.js';
-import { MODULES, TERMINALS, CABLE_COLORS } from './layout.js';
+import { MODULES, TERMINALS, CABLE_COLORS, ROW_TOP, ROW_MID, ROW_BOT, PANEL_H } from './layout.js';
 import {
   moduleCanvas,
   texOf,
@@ -16,13 +16,13 @@ import {
   rotorCanvas,
 } from './textures.js';
 
-export const INV_POS = { x: 0.3775, y: 1.04 };
+export const INV_POS = { x: 0.3775, y: ROW_BOT };
 export const VIEWS = {
   geral: { pos: [0.5, 1.5, 1.9], target: [-0.1, 1.4, 0] },
-  amplo: { pos: [0.1, 1.55, 3.7], target: [0.05, 1.5, 0] },
-  painel: { pos: [0.0, 1.55, 2.3], target: [-0.1, 1.5, 0] },
-  inversor: { pos: [0.55, 1.15, 0.95], target: [0.5, 1.08, 0.03] },
-  display: { pos: [0.3775, 1.17, 0.42], target: [0.3775, 1.165, 0.05] },
+  amplo: { pos: [0.1, 1.6, 3.7], target: [0.05, 1.55, 0] },
+  painel: { pos: [0.0, 1.6, 2.3], target: [-0.1, 1.56, 0] },
+  inversor: { pos: [0.55, 1.21, 0.95], target: [0.5, 1.14, 0.03] },
+  display: { pos: [0.3775, 1.23, 0.42], target: [0.3775, 1.225, 0.05] },
   motor: { pos: [1.05, 1.4, 2.0], target: [1.25, 0.95, 0.35] },
   placa: { pos: [1.3, 1.45, 0.95], target: [1.3, 1.08, 0.32] },
 };
@@ -137,12 +137,12 @@ export class LabScene {
   buildBench() {
     const g = this.world;
     /* Mesa baixa e comprida, base azul tronco-piramidal (chapa dobrada) sob o rack e pedestal branco do motor. */
-    const TT = 0.465;
+    const TT = 0.475;
     box(g, 0.3, TT - 0.03, 0.34, 3.3, 0.06, 0.98, '#ece8dc', 0, 0.6);
     for (const x of [-1.25, 1.85]) box(g, x, (TT - 0.06) / 2, 0.34, 0.22, TT - 0.06, 0.98, '#e7e3d7', 0, 0.6);
     box(g, 1.5, (TT + 0.72) / 2, 0.35, 0.8, 0.72 - TT, 0.62, '#efece2', 0, 0.55);
     const blue = new T.MeshStandardMaterial({ color: '#1d44c6', roughness: 0.38, metalness: 0.25, flatShading: true, side: T.DoubleSide });
-    const yT = 0.765,
+    const yT = 0.775,
       yB = TT;
     const top = { x0: -0.935, x1: 0.735, z0: -0.1, z1: 0.03 };
     const bot = { x0: -1.07, x1: 0.87, z0: -0.1, z1: 0.52 };
@@ -181,16 +181,21 @@ export class LabScene {
       X1 = 0.7,
       cx = (X0 + X1) / 2,
       W = X1 - X0;
-    /* Fundo e montantes do rack. */
-    box(g, cx, 1.59, -0.075, W + 0.06, 1.72, 0.03, '#6d757a', 0.5);
-    for (const x of [X0 - 0.03, X1 + 0.03]) {
-      box(g, x, 1.59, -0.03, 0.06, 1.74, 0.13, '#6a7278', 0.7, 0.35);
-      box(g, x, 1.59, 0.037, 0.02, 1.74, 0.004, '#8e979c', 0.7);
+    /* Fundo e montantes do rack (perfis de alumínio prateados com faixa preta). */
+    const rackY = (ROW_TOP + ROW_BOT) / 2,
+      rackH = ROW_TOP - ROW_BOT + PANEL_H + 0.2;
+    box(g, cx, rackY, -0.075, W + 0.06, rackH, 0.03, '#5d6469', 0.5);
+    for (const x of [X0 - 0.035, X1 + 0.035]) {
+      box(g, x, rackY, -0.03, 0.07, rackH + 0.02, 0.13, '#a2a8ac', 0.7, 0.38);
+      box(g, x, rackY, 0.037, 0.022, rackH + 0.02, 0.004, '#1b1d1f', 0.3);
+      box(g, x + (x < cx ? 0.03 : -0.03), rackY, 0.038, 0.01, rackH + 0.02, 0.003, '#c9cdcf', 0.7);
     }
-    /* Travessas entre as fileiras, com filete azul na frente. */
-    for (const y of [0.765, 1.3125, 1.8575, 2.405]) {
-      box(g, cx, y, -0.02, W + 0.12, 0.046, 0.1, '#757d83', 0.7, 0.35);
-      box(g, cx, y, 0.032, W + 0.12, 0.006, 0.004, '#2c6cb0', 0.2, 0.5);
+    /* Travessas entre as fileiras: perfil prateado, faixa preta e filete azul sob a placa de cima. */
+    const bars = [ROW_BOT - 0.2575, (ROW_BOT + ROW_MID) / 2, (ROW_MID + ROW_TOP) / 2, ROW_TOP + 0.2575];
+    for (const y of bars) {
+      box(g, cx, y, -0.02, W + 0.14, 0.072, 0.1, '#a7adb1', 0.7, 0.38);
+      box(g, cx, y, 0.032, W + 0.14, 0.02, 0.004, '#1b1d1f', 0.2, 0.6);
+      box(g, cx, y + 0.034, 0.032, W + 0.1, 0.006, 0.004, '#2c6cb0', 0.2, 0.5);
     }
     this.modMesh = {};
     for (const m of MODULES) {
@@ -206,100 +211,134 @@ export class LabScene {
     }
   }
 
+  /* Adesivo com recorte fotográfico de um componente real (PNG com alfa), em pixels de captura (920 px/m). */
+  sticker(parent, name, x, y, z, wpx, hpx, color = '#ffffff') {
+    this.texLoader ||= new T.TextureLoader();
+    const tex = this.texLoader.load(`./img/dev/${name}.png`);
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.anisotropy = 8;
+    const m = new T.Mesh(
+      new T.PlaneGeometry(wpx / 920, hpx / 920),
+      new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.04, color }),
+    );
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  }
+
+  /* Componente: volume escuro discreto atrás + foto na frente. */
+  part(m, name, lx, ly, wpx, hpx, depth, body) {
+    const g = this.world;
+    const w = wpx / 920,
+      h = hpx / 920;
+    box(g, m.x + lx, m.y + ly, depth / 2, w * 0.9, h * 0.9, depth, body, 0.15, 0.55);
+    return this.sticker(g, name, m.x + lx, m.y + ly, depth + 0.0015, wpx, hpx);
+  }
+
   decorate(m) {
     const g = this.world;
     const X = m.x,
       Y = m.y;
     switch (m.kind) {
       case 'contactor': {
-        box(g, X + 0.06, Y + 0.17, 0.03, 0.12, 0.1, 0.06, '#d9dcdd', 0.2);
-        box(g, X + 0.035, Y + 0.18, 0.062, 0.035, 0.06, 0.008, '#1a3a9a');
-        box(g, X + 0.085, Y + 0.18, 0.062, 0.035, 0.06, 0.008, '#c9ccce');
+        if (m.id === 'K1' || m.id === 'K3') this.part(m, 'k3', 0.0819, 0.1147, 118, 139, 0.05, '#8d9093');
+        else this.part(m, 'k4', 0.0985, 0.1141, 170, 138, 0.055, '#55585b');
         break;
       }
       case 'timer': {
-        box(g, X + 0.01, Y + 0.155, 0.025, 0.055, 0.11, 0.05, '#d3d6d7', 0.2);
-        box(g, X - 0.075, Y + 0.17, 0.02, 0.04, 0.04, 0.03, '#2b0d12');
-        const d = canvasOf(64, 64, (c, w, h) => {
-          c.fillStyle = '#2b0d12';
-          c.fillRect(0, 0, w, h);
-          c.fillStyle = '#ff3b3b';
-          c.font = 'bold 48px monospace';
-          c.textAlign = 'center';
-          c.fillText('0', 32, 50);
+        this.part(m, 'timer', -0.0028, 0.0902, 70, 160, 0.04, '#9a9c9e');
+        const d = canvasOf(128, 128, (c, w, h) => {
+          c.fillStyle = '#3a3b42';
+          c.beginPath();
+          c.roundRect(0, 0, w, h, 22);
+          c.fill();
+          c.strokeStyle = '#ff5a5a';
+          c.shadowColor = '#ff2a2a';
+          c.shadowBlur = 10;
+          c.lineWidth = 9;
+          c.lineCap = 'round';
+          c.beginPath();
+          c.moveTo(42, 30);
+          c.lineTo(86, 30);
+          c.lineTo(86, 98);
+          c.lineTo(42, 98);
+          c.closePath();
+          c.stroke();
         });
-        const s = new T.Mesh(new T.PlaneGeometry(0.036, 0.036), new T.MeshBasicMaterial({ map: texOf(d) }));
-        s.position.set(X - 0.075, Y + 0.17, 0.0355);
+        const s = new T.Mesh(new T.PlaneGeometry(0.072, 0.072), new T.MeshBasicMaterial({ map: texOf(d) }));
+        s.position.set(X - 0.107, Y + 0.0864, 0.0125);
         g.add(s);
         break;
       }
       case 'breaker': {
-        box(g, X - 0.08, Y + 0.16, 0.035, 0.1, 0.13, 0.07, '#aab4bd', 0.3);
-        box(g, X - 0.08, Y + 0.2, 0.072, 0.085, 0.03, 0.01, '#2a6fb5');
-        box(g, X - 0.08, Y + 0.145, 0.072, 0.06, 0.05, 0.01, '#14181b');
-        /* Alavanca liga/desliga (clicável). */
+        this.part(m, 'breaker2', 0, 0.0984, 150, 167, 0.06, '#9fb0bc');
+        /* Manopla clicável (cobre a manopla removida da foto). */
         const lever = new T.Group();
-        lever.position.set(X - 0.08, Y + 0.13, 0.074);
-        const arm = box(lever, 0, 0.018, 0, 0.022, 0.045, 0.02, '#101214', 0.2);
-        const tip = box(lever, 0, 0.04, 0, 0.026, 0.012, 0.024, '#d9d9d9', 0.2);
+        lever.position.set(X - 0.032, Y + 0.0793, 0.066);
+        const hubM = cyl(lever, 0, 0, 0.004, 0.019, 0.016, '#0f1011', 'z', 0.2, 0.4, 6);
+        const arm = box(lever, -0.012, -0.004, 0.012, 0.03, 0.014, 0.012, '#0f1011', 0.2);
+        const tip = box(lever, -0.03, -0.004, 0.012, 0.012, 0.016, 0.014, '#e6e6e6', 0.2);
         g.add(lever);
-        const hit = new T.Mesh(new T.BoxGeometry(0.06, 0.07, 0.05), new T.MeshBasicMaterial({ visible: false }));
-        hit.position.set(X - 0.08, Y + 0.155, 0.09);
+        const hit = new T.Mesh(new T.BoxGeometry(0.07, 0.07, 0.05), new T.MeshBasicMaterial({ visible: false }));
+        hit.position.set(X - 0.032, Y + 0.0793, 0.08);
         hit.userData.switch = 'breaker';
         g.add(hit);
         this.pickSwitches.push(hit);
         this.breakerLever = lever;
         this.breakerTip = tip;
+        void hubM;
         void arm;
         break;
       }
       case 'supply': {
-        const kx = X - 0.03,
-          ky = Y + 0.06;
-        cyl(g, kx, ky, 0.012, 0.045, 0.014, '#2b2f33', 'z', 0.5);
+        this.part(m, 'sel2', -0.0043, -0.0071, 117, 163, 0.03, '#1a1a1a');
+        const kx = X - 0.0048,
+          ky = Y + 0.0119;
         const knob = new T.Group();
-        knob.position.set(kx, ky, 0.02);
-        cyl(knob, 0, 0, 0.012, 0.033, 0.026, '#111315', 'z', 0.2);
-        box(knob, 0, 0.018, 0.027, 0.01, 0.036, 0.006, '#f2f2f2');
+        knob.position.set(kx, ky, 0.034);
+        cyl(knob, 0, 0, 0.004, 0.017, 0.02, '#0e0f10', 'z', 0.2, 0.4, 20);
+        const bar = box(knob, 0, -0.03, 0.006, 0.022, 0.072, 0.014, '#0e0f10', 0.2);
+        void bar;
         g.add(knob);
         this.supplyKnob = knob;
         const hit = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.05, 12), new T.MeshBasicMaterial({ visible: false }));
         hit.rotation.x = Math.PI / 2;
-        hit.position.set(kx, ky, 0.04);
+        hit.position.set(kx, ky - 0.015, 0.05);
         hit.userData.switch = 'supply';
         g.add(hit);
         this.pickSwitches.push(hit);
-        /* Botão de emergência. */
-        cyl(g, X - 0.03, Y - 0.15, 0.015, 0.032, 0.02, '#d8d8d8', 'z', 0.3);
-        cyl(g, X - 0.03, Y - 0.15, 0.03, 0.024, 0.02, '#e2321e', 'z', 0.1, 0.35);
+        this.part(m, 'lamp', -0.011, 0.1489, 65, 50, 0.026, '#e8a39e');
+        this.part(m, 'emsup', -0.0408, -0.1848, 124, 82, 0.05, '#e8531e');
         break;
       }
       case 'fuse': {
-        box(g, X + 0.08, Y + 0.12, 0.03, 0.12, 0.2, 0.06, '#e3dccb', 0.1);
-        box(g, X + 0.08, Y + 0.2, 0.065, 0.1, 0.03, 0.01, '#2a5fb5');
+        this.part(m, 'fuse', 0.0457, 0.0304, 220, 320, 0.075, '#d8d2bf');
         break;
       }
       case 'emergency': {
-        cyl(g, X, Y + 0.12, 0.014, 0.034, 0.02, '#d8d8d8', 'z', 0.3);
-        cyl(g, X, Y + 0.12, 0.03, 0.026, 0.026, '#e2461e', 'z', 0.1, 0.35);
+        this.part(m, 'em', -0.0277, 0.0832, 80, 51, 0.05, '#e8531e');
         break;
       }
       case 'buttons': {
-        [0.245, 0.0].forEach(top => cyl(g, X, Y + top - 0.07, 0.016, 0.02, 0.03, '#17191b', 'z', 0.1));
+        for (const ly of [0.1772, -0.0413]) {
+          cyl(g, X - 0.006, Y + ly, 0.011, 0.026, 0.022, '#17191b', 'z', 0.1);
+          this.sticker(g, 'pb', X - 0.006, Y + ly, 0.0225, 54, 54);
+        }
         break;
       }
       case 'leds': {
-        const colors = { 1: '#4fd36a', 2: '#e86a6a', 3: '#9a7ae0', 4: '#c8bde0', 5: '#dcb4b4', 6: '#d6d0a8' };
+        const body = { 1: '#7fd566', 2: '#e87565', 3: '#8c84e6', 4: '#b8aab8', 5: '#b9a096', 6: '#aaa98d' };
+        const ys = [0.1625, 0.0239, -0.1141];
         m.nums.forEach((n, i) => {
-          const top = 0.25 - i * 0.1667;
-          cyl(g, X, Y + top - 0.06, 0.012, 0.03, 0.018, '#c9ccce', 'z', 0.3);
-          cyl(g, X, Y + top - 0.06, 0.022, 0.022, 0.016, colors[n], 'z', 0.0, 0.4);
+          cyl(g, X, Y + ys[i], 0.01, 0.025, 0.02, body[n], 'z', 0.0, 0.5);
+          this.sticker(g, `led${n}`, X, Y + ys[i], 0.0205, 52, 52);
         });
         break;
       }
       case 'inverter-io': {
-        cyl(g, X - 0.0675, Y - 0.176, 0.012, 0.028, 0.022, '#17191b', 'z', 0.3);
-        box(g, X - 0.0675, Y - 0.176 + 0.016, 0.026, 0.006, 0.018, 0.006, '#f0f0f0');
+        cyl(g, X - 0.0815, Y - 0.114, 0.012, 0.03, 0.022, '#17191b', 'z', 0.3);
+        cyl(g, X - 0.0815, Y - 0.114, 0.024, 0.021, 0.004, '#26292c', 'z', 0.3);
+        box(g, X - 0.0815 + 0.006, Y - 0.114 + 0.01, 0.027, 0.005, 0.02, 0.004, '#f0f0f0');
         break;
       }
     }
@@ -494,15 +533,15 @@ export class LabScene {
   }
 
   setSwitchState(name, on) {
-    if (name === 'supply') this.supplyKnob.rotation.z = on ? -0.9 : 0.9;
+    if (name === 'supply') this.supplyKnob.rotation.z = on ? 1.25 : -0.12;
     else if (name === 'breaker') {
-      this.breakerLever.rotation.x = on ? -0.55 : 0.55;
+      this.breakerLever.rotation.z = on ? 0.9 : -0.45;
     }
   }
 
   switchPos(name) {
     const m = MODULES.find(k => k.id === (name === 'supply' ? 'SUP' : 'DJ'));
-    return name === 'supply' ? new T.Vector3(m.x - 0.03, m.y + 0.06, 0.06) : new T.Vector3(m.x - 0.08, m.y + 0.155, 0.1);
+    return name === 'supply' ? new T.Vector3(m.x - 0.0048, m.y - 0.004, 0.07) : new T.Vector3(m.x - 0.032, m.y + 0.0793, 0.1);
   }
 
   keyPos(key) {

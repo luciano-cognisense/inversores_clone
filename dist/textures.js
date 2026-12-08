@@ -55,29 +55,26 @@ export function moduleCanvas(m) {
     H = Math.round(m.h * PPM);
   const px = x => (x + m.w / 2) * PPM;
   const py = y => (m.h / 2 - y) * PPM;
+  const M = v => v * PPM;
   return canvasOf(W, H, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, '#c9c7be');
-    g.addColorStop(1, '#b9b7ad');
+    g.addColorStop(0, '#b3b0a6');
+    g.addColorStop(1, '#a6a399');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#8f8d84';
+    ctx.strokeStyle = '#85837a';
     ctx.lineWidth = 4;
     ctx.strokeRect(2, 2, w - 4, h - 4);
-    for (let i = 0; i < 1800; i++) {
+    for (let i = 0; i < 2200; i++) {
       ctx.fillStyle = `rgba(${i % 2 ? '255,255,255' : '0,0,0'},0.035)`;
       ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
     }
-    screw(ctx, 20, 20);
-    screw(ctx, w - 20, 20);
-    screw(ctx, 20, h - 20);
-    screw(ctx, w - 20, h - 20);
     ctx.fillStyle = INK;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
     ctx.textBaseline = 'middle';
-    const text = (s, x, y, size = 22, align = 'center', bold = false) => {
-      ctx.font = `${bold ? 'bold ' : ''}${Math.round(size * 1.22)}px Arial, Helvetica, sans-serif`;
+    const text = (s, x, y, size = 33, align = 'center', bold = false) => {
+      ctx.font = `${bold ? 'bold ' : ''}${size}px Arial, Helvetica, sans-serif`;
       ctx.textAlign = align;
       ctx.fillText(s, x, y);
     };
@@ -87,208 +84,194 @@ export function moduleCanvas(m) {
       ctx.lineTo(x2, y2);
       ctx.stroke();
     };
-    const T_ = id => m.terminals.find(t => t.id === id);
+    const dash = (x1, y1, x2, y2) => {
+      ctx.setLineDash([9, 6]);
+      line(x1, y1, x2, y2);
+      ctx.setLineDash([]);
+    };
+    const dot = (x, y, r = 4) => {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    const title = (s, lx, ly, align = 'left') => text(s, px(lx), py(ly), 47, align, false);
 
-    /* Rótulos dos bornes. */
+    /* Rótulos dos bornes (deslocamentos medidos nas capturas do original). */
     for (const t of m.terminals) {
       const x = px(t.x),
         y = py(t.y);
       if (t.ground) {
-        const gy = t.lab === 'above' ? y + 24 : y + 24;
         if (m.id === 'SUP') ground(ctx, x - 52, y - 8, 20);
-        else if (m.kind === 'inverter-io') ground(ctx, x, t.lab === 'above' ? y - 52 : y + 22, 18);
-        else text(t.label, x + 26, y, 22, 'left', true);
-        void gy;
+        else if (m.kind === 'inverter-io') ground(ctx, x, t.lab === 'below' ? y + 22 : y - 52, 18);
+        else text(t.label, x + 26, y, 33, 'left');
         continue;
       }
-      const size = m.kind === 'inverter-io' ? 18 : 24;
-      if (t.lab === 'above') text(t.label, x, y - 50, size);
-      else if (t.lab === 'below') text(t.label, x, y + 50, size);
-      else if (t.lab === 'left') text(t.label, x - 42, y, size, 'right');
-      else text(t.label, x + 42, y, size, 'left');
+      const size = m.kind === 'inverter-io' ? 26 : 33;
+      const o = M(0.0235);
+      if (t.lab === 'above') text(t.label, x, y - o, size);
+      else if (t.lab === 'below') text(t.label, x, y + o, size);
+      else if (t.lab === 'left') text(t.label, x - M(0.0245), y, size, 'right');
+      else if (t.lab === 'rt') text(t.label, x + M(0.0245), y, size, 'left');
+      else if (t.lab === 'rb') text(t.label, x + M(0.0138), y + M(0.0148), size, 'left');
+      else text(t.label, x + M(0.0245), y, size, 'left');
     }
 
     switch (m.kind) {
       case 'contactor': {
-        text(m.title, px(-0.19), py(0.228), 30, 'left', true);
-        const cols = m.terminals.slice(0, 8);
-        cols.forEach((t, i) => {
-          const x = px(t.x);
-          const y0 = py(0.045),
-            y1 = py(-0.195);
+        title(m.title, -0.1605, 0.1065);
+        const xs = m.terminals.slice(0, 8).map(t => px(t.x));
+        const yt = py(-0.0254) + 12,
+          yb = py(-0.1785) - 12,
+          dy = py(-0.0254 - (0.1785 - 0.0254) * 0.526);
+        xs.forEach((x, i) => {
           if (i === 0) {
-            line(x, y0, x, py(-0.045));
-            line(x, py(-0.105), x, y1);
-            ctx.strokeRect(x - 16, py(-0.045), 32, py(-0.105) - py(-0.045));
+            line(x, yt, x, py(-0.062));
+            ctx.strokeRect(x - 14, py(-0.062), 28, M(0.052));
+            line(x, py(-0.11), x, yb);
           } else {
-            line(x, y0, x, py(-0.045));
-            line(x, py(-0.115), x, y1);
-            const nc = i === 5 || i === 7;
-            if (nc) {
-              line(x, py(-0.115), x + 14, py(-0.05));
-              line(x - 8, py(-0.06), x + 8, py(-0.06));
-            } else line(x, py(-0.115), x + 14, py(-0.05));
+            const nc = i >= 6;
+            line(x, yt, x, py(-0.062));
+            line(x, py(-0.108), x, yb);
+            line(x, py(-0.108), x + 13, py(-0.066));
+            if (i <= 3) {
+              ctx.beginPath();
+              ctx.arc(x + 15, py(-0.062), 4, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            if (nc) dot(x + 6, py(-0.0786), 3.2);
           }
         });
-        ctx.setLineDash([9, 6]);
-        line(px(-0.1575) + 16, py(-0.075), px(0.1575) + 12, py(-0.075));
-        ctx.setLineDash([]);
+        dash(xs[0] + 18, dy, xs[7] + 16, dy);
         break;
       }
       case 'timer': {
-        text(m.title, px(-0.19), py(0.228), 28, 'left', true);
-        const x = px(-0.1);
-        line(x, py(0.045), x, py(-0.045));
-        ctx.strokeRect(x - 16, py(-0.045), 32, py(-0.105) - py(-0.045));
-        line(x, py(-0.105), x, py(-0.195));
-        for (const [cx, nc] of [
-          [-0.015, 0],
-          [0.065, 0],
-        ]) {
+        title(m.title, 0.001, 0.19, 'center');
+        const x0 = px(-0.1273);
+        line(x0, py(-0.0567) + 12, x0, py(-0.095));
+        ctx.strokeRect(x0 - 14, py(-0.095), 28, M(0.04));
+        line(x0, py(-0.135), x0, py(-0.1965) - 12);
+        for (const cx of [-0.0212, 0.078]) {
           const a = px(cx);
-          line(a, py(0.045), a, py(-0.06));
-          line(a, py(-0.09), a + 12, py(-0.025));
-          line(a, py(-0.09), a, py(-0.195));
-          void nc;
+          line(a, py(-0.0567) + 12, a, py(-0.09));
+          line(a, py(-0.09), a + 13, py(-0.13));
+          line(a, py(-0.15), a, py(-0.1965) - 12);
         }
-        line(px(0.025), py(0.045), px(0.025), py(-0.02));
-        line(px(0.105), py(0.045), px(0.105), py(-0.02));
+        for (const cx of [0.0213, 0.1208]) line(px(cx), py(-0.0567) + 12, px(cx), py(-0.1));
         break;
       }
       case 'breaker': {
-        text(m.title, px(-0.19), py(0.228), 30, 'left', true);
-        for (const x0 of [-0.13, -0.08, -0.03]) {
+        title(m.title, -0.14, 0.0924);
+        const xs = [-0.1054, -0.0587, -0.0118];
+        const bx = [-0.1109, -0.0641, -0.0174];
+        xs.forEach((x0, i) => {
           const x = px(x0);
-          line(x, py(0.0), x, py(-0.03));
-          line(x, py(-0.03), x + 14, py(-0.085));
-          ctx.strokeRect(x - 12, py(-0.1), 24, 30);
-          text('>', x, py(-0.115), 20);
-          line(x, py(-0.14), x, py(-0.205));
-        }
-        ctx.setLineDash([9, 6]);
-        line(px(-0.145), py(-0.055), px(-0.02), py(-0.055));
-        line(px(-0.17), py(-0.055), px(-0.17), py(-0.12));
-        ctx.setLineDash([]);
-        ctx.strokeRect(px(-0.18), py(-0.02), 26, 26);
-        for (const x0 of [0.1, 0.16]) {
-          const x = px(x0);
-          line(x, py(0.0), x, py(-0.07));
-          line(x, py(-0.12), x, py(-0.205));
-          line(x, py(-0.12), x + 14, py(-0.07));
+          line(x, py(-0.0054) + 12, x, py(-0.045));
+          line(x, py(-0.045), px(bx[i]) + 13, py(-0.08));
+          ctx.strokeRect(px(bx[i]) - 12, py(-0.15), 24, M(0.03));
+          text('>', px(bx[i]), py(-0.135), 22);
+          line(px(bx[i]), py(-0.15) + M(0.03), px(bx[i]), py(-0.1902) - 12);
+        });
+        dash(px(-0.12), py(-0.095), px(-0.0), py(-0.095));
+        for (const [t, b] of [
+          [0.0873, 0.0805],
+          [0.1371, 0.1304],
+        ]) {
+          line(px(t), py(-0.0054) + 12, px(t), py(-0.07));
+          line(px(b), py(-0.1902) - 12, px(b), py(-0.13));
+          line(px(b), py(-0.13), px(b) + 13, py(-0.075));
         }
         break;
       }
       case 'fuse': {
-        text(m.title, px(-0.19), py(0.228), 30, 'left', true);
-        const tops = m.terminals.filter(t => t.y > -0.05).sort((a, b) => a.x - b.x);
-        const bots = m.terminals.filter(t => t.y <= -0.05).sort((a, b) => a.x - b.x);
-        tops.forEach((t, i) => {
-          const x = px(t.x),
-            y0 = py(t.y) + 8,
-            y1 = py((bots[i] || t).y) - 8,
-            mid = (y0 + y1) / 2;
-          line(x, y0, x, y1);
-          ctx.fillStyle = '#c9c7be';
-          ctx.fillRect(x - 11, mid - 20, 22, 40);
-          ctx.strokeRect(x - 11, mid - 20, 22, 40);
-          line(x, mid - 20, x, mid + 20);
-          ctx.fillStyle = INK;
-        });
+        title('Fusível', -0.136, 0.149);
+        for (const t of m.terminals) {
+          if (t.y > 0) line(px(t.x), py(t.y) + 12, px(t.x), py(t.y) + M(0.04));
+          else line(px(t.x), py(t.y) - 12, px(t.x), py(t.y) - M(0.04));
+        }
         break;
       }
       case 'emergency': {
-        text('Botão de', px(0), py(0.235), 21, 'center', true);
-        text('Emergência 1', px(0), py(0.205), 21, 'center', true);
-        ctx.beginPath();
-        ctx.arc(px(0), py(0.12), 0.026 * PPM, 0, Math.PI * 2);
-        ctx.strokeStyle = '#8b8f92';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        ctx.strokeStyle = INK;
-        line(px(-0.03), py(-0.06), px(-0.03), py(-0.2));
-        line(px(-0.03), py(-0.06), px(0.0), py(-0.06));
-        line(px(-0.03), py(-0.2), px(0.0), py(-0.2));
-        ctx.strokeRect(px(-0.045), py(-0.11), 30, 26);
+        title('Botão de', 0.0005, 0.1685, 'center');
+        title('Emergência 1', 0.0005, 0.145, 'center');
+        line(px(0.0005), py(-0.043) + 12, px(0.0005), py(-0.075));
+        line(px(0.0005), py(-0.1797) - 12, px(0.0005), py(-0.145));
+        line(px(0.0005), py(-0.075), px(0.0005) + 14, py(-0.145));
         break;
       }
       case 'supply': {
-        text('CHAVE GERAL', px(-0.03), py(0.15), 14, 'center', true);
-        text('BOTÃO DE', px(-0.03), py(-0.075), 12, 'center', true);
-        text('EMERGÊNCIA', px(-0.03), py(-0.095), 12, 'center', true);
-        ctx.beginPath();
-        ctx.arc(px(-0.03), py(0.06), 0.045 * PPM, 0, Math.PI * 2);
-        ctx.strokeStyle = '#8b8f92';
-        ctx.lineWidth = 4;
-        ctx.stroke();
-        ctx.fillStyle = INK;
-        text('0', px(-0.075), py(0.1), 14, 'center', true);
-        text('1', px(0.015), py(0.1), 14, 'center', true);
+        const plate = (s, x, y, w2, h2, size) => {
+          ctx.fillStyle = '#16181a';
+          ctx.fillRect(px(x) - M(w2 / 2), py(y) - M(h2 / 2), M(w2), M(h2));
+          ctx.fillStyle = '#f2f2f0';
+          text(s, px(x), py(y), size, 'center', true);
+          ctx.fillStyle = INK;
+        };
+        plate('BANCADA ENERGIZADA', -0.011, 0.1993, 0.15, 0.024, 26);
+        plate('CHAVE GERAL', -0.0043, 0.0869, 0.095, 0.022, 26);
+        plate('EMERGÊNCIA', -0.0408, -0.1315, 0.095, 0.022, 26);
+        text('0', px(-0.0555), py(0.0369), 36, 'center', true);
+        text('1', px(0.0457), py(0.0369), 36, 'center', true);
         break;
       }
       case 'buttons': {
-        [
-          [m.title, 0.245],
-          [m.title2, 0.0],
-        ].forEach(([title, top]) => {
-          text(title, px(0), py(top - 0.018), 20, 'center');
-          ctx.beginPath();
-          ctx.arc(px(0), py(top - 0.07), 0.026 * PPM, 0, Math.PI * 2);
-          ctx.strokeStyle = '#8b8f92';
-          ctx.lineWidth = 3;
-          ctx.stroke();
-          ctx.strokeStyle = INK;
-          ctx.lineWidth = 3;
-          [
-            [top - 0.125, true],
-            [top - 0.185, false],
-          ].forEach(([y, nc]) => {
-            const a = px(-0.065),
-              b = px(0.065),
-              yy = py(y);
-            line(a, yy, px(-0.02), yy);
-            line(px(0.02), yy, b, yy);
-            line(px(-0.02), yy, px(0.02), yy - (nc ? 0 : 20));
-            if (nc) line(px(0.0), yy - 16, px(0.0), yy + 2);
+        const pairs = [
+          [m.title, 0.2175, [0.1425, 0.1065, 0.0705, 0.0346]],
+          [m.title2, 0.0, [-0.0765, -0.1124, -0.1485, -0.1843]],
+        ];
+        pairs.forEach(([t, ty, rows]) => {
+          title(t, 0, ty, 'center');
+          rows.forEach((y, i) => {
+            const nc = i % 2 === 0;
+            const a = px(-0.0555) + 14,
+              b = px(0.0535) - 14,
+              yy = py(y),
+              mx = (a + b) / 2;
+            line(a, yy, mx - 14, yy);
+            line(mx + 14, yy, b, yy);
+            line(mx - 14, yy, mx + 12, yy - (nc ? 0 : 22));
+            if (nc) line(mx, yy - 18, mx, yy + 3);
           });
+          dash(px(-0.0011), py(rows[0]) - 20, px(-0.0011), py(rows[3]) + 20);
         });
         break;
       }
       case 'leds': {
+        const ys = [0.1116, -0.0254, -0.1627];
         m.nums.forEach((n, i) => {
-          const top = 0.25 - i * 0.1667;
-          text(`LED ${n}`, px(0), py(top - 0.02), 20, 'center');
-          const yy = py(top - 0.128);
-          line(px(-0.07), yy, px(-0.025), yy);
-          line(px(0.025), yy, px(0.07), yy);
+          const y = ys[i];
+          title(`LED ${n}`, 0, y + 0.1, 'center');
+          text('X1', px(-0.0535), py(y) - M(0.0235), 26);
+          text('X2', px(0.0552), py(y) - M(0.0235), 26);
+          const yy = py(y),
+            c = px(0.0008);
+          line(px(-0.0535) + 14, yy, c - M(0.0136), yy);
+          line(c + M(0.0136), yy, px(0.0552) - 14, yy);
           ctx.beginPath();
-          ctx.moveTo(px(-0.012), yy - 14);
-          ctx.lineTo(px(-0.012), yy + 14);
-          ctx.lineTo(px(0.014), yy);
+          ctx.arc(c, yy, M(0.0136), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(c - 8, yy - 11);
+          ctx.lineTo(c - 8, yy + 11);
+          ctx.lineTo(c + 10, yy);
           ctx.closePath();
           ctx.fill();
-          line(px(0.016), yy - 15, px(0.016), yy + 15);
-          ctx.beginPath();
-          ctx.arc(px(0), yy, 24, 0, Math.PI * 2);
-          ctx.stroke();
         });
         break;
       }
       case 'inverter-io': {
-        const sec = (s, y) => text(s, px(0), py(y), 15, 'center');
-        sec('Alimentação', 0.225);
-        sec('Entradas Digitais', 0.148);
-        sec('Entrada Analógica', 0.075);
-        sec('Saída a Relé', 0.0);
-        sec('Saída a Transistor e Saída Analógica', -0.075);
-        sec('Fontes', -0.15);
-        sec('Saída Motor Trifásico', -0.2);
-        text('R10K', px(-0.0975), py(-0.205), 11, 'center');
-        void T_;
+        const sec = (s, y) => text(s, px(0), py(y), 28, 'center');
+        sec('Alimentação', 0.192 + 0.0226 + 0.025);
+        sec('Entradas Digitais', 0.128 + 0.0226 + 0.02);
+        sec('Entrada Analógica', 0.0696 + 0.0226 + 0.02);
+        sec('Saída a Relé', 0.0076 + 0.0226 + 0.02);
+        sec('Saída a Transistor e Saída Analógica', -0.0543 + 0.0226 + 0.02);
+        sec('Fontes', -0.114 + 0.0226 + 0.02);
+        sec('Saída Motor Trifásico', -0.184 - 0.0226 - 0.025);
         break;
       }
       case 'blank': {
-        text('Laboratório Digital', px(0), py(0.0), 24, 'center', true);
-        text('Inversores de Frequência', px(0), py(-0.04), 17, 'center');
+        text('Laboratório Digital', px(0), py(0.0), 44, 'center', true);
+        text('Inversores de Frequência', px(0), py(-0.04), 32, 'center');
         break;
       }
     }
