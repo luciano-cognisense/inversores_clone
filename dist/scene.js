@@ -136,15 +136,43 @@ export class LabScene {
 
   buildBench() {
     const g = this.world;
-    /* Mesa branca grossa, tampo azul com borda escura e mesa de apoio do motor. */
-    box(g, -0.1, 0.72, 0.4, 2.5, 0.06, 1.3, '#ece8dc', 0, 0.6);
-    box(g, -1.2, 0.36, 0.4, 0.22, 0.72, 1.3, '#e7e3d7', 0, 0.6);
-    box(g, 1.0, 0.36, 0.4, 0.22, 0.72, 1.3, '#e7e3d7', 0, 0.6);
-    box(g, -0.1, 0.77, 0.42, 1.86, 0.04, 0.84, '#1e44c4', 0.15, 0.4);
-    box(g, -0.1, 0.762, 0.86, 1.88, 0.05, 0.03, '#202226', 0.4, 0.4);
-    for (const x of [-0.95, 0.75]) for (const z of [0.1, 0.8]) cyl(g, x, 0.797, z, 0.008, 0.004, '#aab', 'y', 0.7, 0.3, 10);
-    box(g, 1.5, 0.7, 0.35, 0.9, 0.04, 1.0, '#ece8dc', 0, 0.6);
-    for (const x of [1.1, 1.9]) box(g, x, 0.34, 0.35, 0.06, 0.68, 0.9, '#e2ded2');
+    /* Mesa baixa e comprida, base azul tronco-piramidal (chapa dobrada) sob o rack e pedestal branco do motor. */
+    const TT = 0.465;
+    box(g, 0.3, TT - 0.03, 0.34, 3.3, 0.06, 0.98, '#ece8dc', 0, 0.6);
+    for (const x of [-1.25, 1.85]) box(g, x, (TT - 0.06) / 2, 0.34, 0.22, TT - 0.06, 0.98, '#e7e3d7', 0, 0.6);
+    box(g, 1.5, (TT + 0.72) / 2, 0.35, 0.8, 0.72 - TT, 0.62, '#efece2', 0, 0.55);
+    const blue = new T.MeshStandardMaterial({ color: '#1d44c6', roughness: 0.38, metalness: 0.25, flatShading: true, side: T.DoubleSide });
+    const yT = 0.765,
+      yB = TT;
+    const top = { x0: -0.935, x1: 0.735, z0: -0.1, z1: 0.03 };
+    const bot = { x0: -1.07, x1: 0.87, z0: -0.1, z1: 0.52 };
+    const P = (o, x, z, y) => [x === 0 ? o.x0 : o.x1, y, z === 0 ? o.z0 : o.z1];
+    const quads = [
+      [P(top, 0, 1, yT), P(top, 1, 1, yT), P(bot, 1, 1, yB), P(bot, 0, 1, yB)],
+      [P(top, 0, 0, yT), P(top, 0, 1, yT), P(bot, 0, 1, yB), P(bot, 0, 0, yB)],
+      [P(top, 1, 1, yT), P(top, 1, 0, yT), P(bot, 1, 0, yB), P(bot, 1, 1, yB)],
+    ];
+    const pos = [];
+    for (const [a, b, c, d] of quads) pos.push(...a, ...d, ...b, ...b, ...d, ...c);
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    const base = new T.Mesh(geo, blue);
+    base.castShadow = base.receiveShadow = true;
+    g.add(base);
+    /* Perfil de alumínio na borda inferior da frente e pés pretos nos cantos. */
+    const sl = Math.atan2(bot.z1 - top.z1, yT - yB);
+    box(g, (bot.x0 + bot.x1) / 2, yB + 0.012, bot.z1 + 0.004, bot.x1 - bot.x0 + 0.02, 0.026, 0.03, '#8a8f93', 0.7, 0.4);
+    for (const x of [bot.x0 + 0.02, bot.x1 - 0.02]) box(g, x, yB + 0.02, bot.z1 - 0.02, 0.05, 0.04, 0.05, '#17181a', 0.1, 0.6);
+    for (const [fx, fy] of [[0.04, 0.2], [0.96, 0.2], [0.04, 0.8], [0.96, 0.8]]) {
+      const x = top.x0 + (top.x1 - top.x0) * fx + (bot.x0 - top.x0) * fy * (fx < 0.5 ? 1 : 0) + (bot.x1 - top.x1) * fy * (fx > 0.5 ? 1 : 0);
+      const y = yT - (yT - yB) * fy,
+        z = top.z1 + (bot.z1 - top.z1) * fy;
+      const sc = new T.Mesh(new T.CylinderGeometry(0.007, 0.007, 0.004, 10), mat('#b5b8c0', 0.8, 0.3));
+      sc.position.set(x, y + 0.002, z + 0.002);
+      sc.rotation.x = Math.PI / 2 - sl;
+      g.add(sc);
+    }
   }
 
   buildRack() {
