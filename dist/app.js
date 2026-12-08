@@ -146,9 +146,15 @@ function refreshHalos() {
   if (h) {
     for (const t of h.terminals) list.push({ pos: scene.terminalPos(t), color: '#18c8ff', size: 0.055 });
     for (const k of h.keys) list.push({ pos: scene.keyPos(k), color: '#18c8ff', size: 0.045 });
-    for (const s of h.switches) list.push({ pos: scene.switchPos(s), color: '#18c8ff', size: 0.1 });
   }
   scene.setHalos(list);
+  const boxes = [];
+  if (h) {
+    if (h.switches.length) boxes.push({ x: -0.805, y: 1.04, w: 0.19, h: 0.5 });
+    if (h.keys.length) boxes.push({ x: 0.3775, y: 1.04 + 0.12, w: 0.2, h: 0.23, z: 0.058 });
+    if (h.camera === 'motor' || h.camera === 'placa') boxes.push({ x: 1.3, y: 0.9, w: 0.5, h: 0.26, z: 0.45 });
+  }
+  scene.setHintBoxes(boxes);
 }
 
 /* ---------------------------------------------------------------- etapas / objetivo */
@@ -185,11 +191,6 @@ $('#b-hint').onclick = showHint;
 $('#side-toggle').onclick = () => $('#side').classList.toggle('open');
 $('#b-panel').onclick = () => $('#side').classList.toggle('open');
 $('#tray-toggle').onclick = () => $('#tray').classList.toggle('open');
-$('#sw-guides').onchange = e => {
-  ui.guides = e.target.checked;
-  refreshHalos();
-};
-ui.guides = true;
 
 $('#b-verify').onclick = () => {
   const r = lab.verify();
@@ -257,7 +258,8 @@ $('#b-add').onclick = () => setMode('add');
 $('#b-remove').onclick = () => setMode('remove');
 
 /* ---------------------------------------------------------------- câmera */
-$('#b-full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
+$('#sw-full').onchange = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
+document.addEventListener('fullscreenchange', () => ($('#sw-full').checked = !!document.fullscreenElement));
 
 /* ---------------------------------------------------------------- janelas */
 let winMode = null; // 'docs' | 'pages'
@@ -313,20 +315,21 @@ function conclusion() {
   modal('<h2>Parabéns!</h2><p>Você concluiu a prática de partida do motor trifásico com inversor de frequência.</p><p>Continue explorando: altere a frequência e inverta a rotação à vontade.</p>', [{ label: 'Continuar', primary: true }]);
 }
 
-const CHALLENGE = `<h2>Configuração e partida de motor elétrico utilizando inversor de frequência</h2>
-<h3>Desafio</h3>
-<p>A partir da situação apresentada, os alunos deverão realizar a parametrização básica de um inversor de frequência com base nos dados de placa do motor disponível, garantindo a compatibilidade elétrica do sistema.</p>
-<p>Em seguida, deverão executar as conexões necessárias, configurar o equipamento e realizar a partida do motor por meio da interface do inversor, utilizando o modo de controle local.</p>
-<p>Durante a atividade, espera-se que os alunos interpretem corretamente as informações técnicas, tomem decisões quanto à parametrização e instalação, identifiquem possíveis inconsistências e validem o funcionamento do sistema, assegurando uma operação segura e eficiente.</p>`;
-const ementaPage = () =>
-  `<h2>Ementa da prática</h2><ol style="list-style:none;padding:0;font-size:1.15em">${STEPS.map((s, i) => `<li style="margin:.6em 0">${i < lab.step || lab.finished ? '✅' : i === lab.step ? '▶️' : '⬜'} <b>${s.n}</b> ${s.text}</li>`).join('')}</ol>`;
+const TITLE = '<h2>Configuração e partida de motor elétrico utilizando inversor de frequência</h2>';
+const illus = `<svg class="doc" viewBox="0 0 220 170" style="width:15rem;display:block;margin:1rem auto;background:#fff;border-radius:.8rem;stroke:none"><g font-family="Arial" font-size="8" fill="#222"><text x="14" y="12">R</text><text x="26" y="12">S</text><text x="38" y="12">T</text></g>${[16, 28, 40].map(x => `<circle cx="${x}" cy="18" r="2.4" fill="#111"/><line x1="${x}" y1="20" x2="${x}" y2="${130 - (x - 16) / 3}" stroke="#555" stroke-width="1"/>`).join('')}<rect x="10" y="40" width="40" height="28" rx="3" fill="#d8201f"/><rect x="78" y="14" width="40" height="88" rx="6" fill="#dfe6ee" stroke="#8aa" stroke-width="1"/><rect x="86" y="24" width="24" height="22" rx="2" fill="#d6ee4a"/><text x="98" y="39" font-size="9" text-anchor="middle" font-family="Arial">60.0</text><circle cx="98" cy="62" r="9" fill="#2b4aa8"/><text x="98" y="94" font-size="6" text-anchor="middle" font-family="Arial">CFW500</text><line x1="64" y1="130" x2="64" y2="110" stroke="#555"/><line x1="16" y1="130" x2="64" y2="130" stroke="#555"/><path d="M96 104 V150 H150" stroke="#e33" fill="none"/><path d="M106 104 V146 H146" stroke="#e33" fill="none"/><path d="M116 104 V142 H142" stroke="#e33" fill="none"/><ellipse cx="170" cy="128" rx="30" ry="22" fill="#4a7fd6"/><rect x="140" y="112" width="12" height="32" fill="#3a6bc2"/></svg>`;
+const CONTEXT = `${TITLE}<h3 class="sub">Contextualização</h3><p>Em ambientes industriais, o uso de inversores de frequência é amplamente aplicado para o acionamento e controle de motores elétricos, proporcionando maior eficiência, proteção e flexibilidade operacional. Para que esses sistemas funcionem corretamente, é fundamental que o profissional seja capaz de interpretar os dados de placa do motor, configurar adequadamente os parâmetros do inversor e garantir a compatibilidade entre os equipamentos utilizados.</p><p>Neste contexto, o inversor de frequência disponível possui alimentação <b>trifásica</b> em <b>380 Vca</b> e saída trifásica em <b>380 Vca</b>, exigindo atenção quanto à correta seleção e ligação do motor. A configuração inicial do equipamento encontra-se com parâmetros de fábrica, sendo necessário realizar os ajustes conforme a aplicação.</p>${illus}`;
+const CHALLENGE = `${TITLE}<h3 class="sub">Desafio</h3><p>A partir da situação apresentada, os alunos deverão realizar a parametrização básica de um inversor de frequência com base nos dados de placa do motor disponível, garantindo a compatibilidade elétrica do sistema.</p><p>Em seguida, deverão executar as conexões necessárias, configurar o equipamento e realizar a partida do motor por meio da interface do inversor, utilizando o modo de controle local.</p><p>Durante a atividade, espera-se que os alunos interpretem corretamente as informações técnicas, tomem decisões quanto à parametrização e instalação, identifiquem possíveis inconsistências e validem o funcionamento do sistema, assegurando uma operação segura e eficiente.</p>`;
+const tut = (h, t) => ({ html: `<h2>Tutorial</h2><h3 style="margin:.2rem 0 .4rem;font-size:1.25rem;color:#222">${h}</h3><p>${t}</p>` });
 const TUTORIAL = [
-  { html: '<h2>Tutorial</h2><h3>Câmera</h3><p>Arraste com o mouse para girar a visão e use a roda para aproximar. O botão <b>Alternar visão</b> percorre os pontos de vista da bancada.</p>' },
-  { html: '<h2>Tutorial</h2><h3>Cabos</h3><p>Escolha a cor na bandeja <b>Cabos</b>, clique em um borne e depois em outro. Os círculos verdes mostram os destinos possíveis. Use <b>Remover Cabo</b> e clique no cabo para retirá-lo.</p>' },
-  { html: '<h2>Tutorial</h2><h3>Painel e inversor</h3><p>Clique na chave geral e no disjuntor para energizar. No inversor, clique nas teclas da IHM (segure ▲ ▼ para repetir). O teclado também funciona: setas, Enter e Esc.</p>' },
-  { html: '<h2>Tutorial</h2><h3>Etapas</h3><p>Clique no ícone do olho para conferir dados na placa do motor e no display. <b>Verificar etapa</b> confirma o que foi feito e <b>Dica</b> mostra o próximo passo.</p>' },
+  tut('Menu esquerdo', 'Seu centro de recursos. Acesse materiais de apoio para consulta, valide o exercício ao finalizar as tarefas e configure opções adicionais do sistema.'),
+  tut('Aba direita', 'Seu guia de acompanhamento. Consulte o objetivo principal da etapa atual e obtenha dicas direcionadas sempre que precisar de ajuda para avançar.'),
+  tut('Alternar visão', 'Alterne rapidamente entre ângulos pré-definidos para focar em pontos de interesse ou componentes específicos do equipamento.'),
+  tut('Ajuste manual da câmera', '<b>Computador (mouse):</b> mantenha pressionado o botão do meio ou o botão direito e mova o mouse para girar e ajustar a visão livremente.<br><b>Dispositivos touch:</b> faça o movimento de pinça com dois dedos para aproximar ou afastar o zoom e arraste a tela para movimentar o campo de visão.'),
+  tut('Etapas de observação', 'Etapas que solicitam verificar dados ou observar elementos serão concluídas executando exatamente a interação demonstrada ao lado da tela de instrução.'),
+  tut('Modos de exibição', 'No menu superior direito, alterne entre a visualização padrão e o modo tela cheia. Se estiver utilizando um óculos de realidade virtual Meta Quest, ative o modo imersivo (VR) através deste mesmo menu para integrar-se totalmente ao ambiente 3D.'),
 ];
-$('#b-ementa').onclick = () => openWin('pages', [{ html: CHALLENGE }, { html: ementaPage }], 0, true);
+$('#b-ementa').onclick = () => $('#left').classList.toggle('mini');
+const openEmenta = () => openWin('pages', [{ html: CONTEXT }, { html: CHALLENGE }], 0, true);
 $('#b-tut').onclick = () => openWin('pages', TUTORIAL, 0, true);
 $('#b-docs').onclick = () => (winMode === 'docs' ? closeWin() : openDocs());
 $('#b-reset').onclick = () =>
@@ -371,16 +374,22 @@ function circuitSvg() {
 }
 let plateUrl = null;
 const PLATE = () => (plateUrl ||= nameplateCanvas().toDataURL());
+const tbl = (head, rows) => `<table class="tbl" style="margin-top:3rem"><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
 const DOC_PAGES = {
-  circuit: { title: 'Projeto elétrico', html: () => `<div style="text-align:center">${circuitSvg()}</div><ol style="font-size:.85em">${WIRING_OPS.map(p => `<li>${opPhrase(p)}</li>`).join('')}</ol>` },
-  plate: { title: 'Etiqueta do motor', html: () => `<img alt="Etiqueta do motor" src="${PLATE()}" style="margin-top:1rem">` },
-  factory: {
-    title: 'Parâmetros de fábrica',
-    html: () => `<h2>Parâmetros de fábrica</h2><p>Use o parâmetro <b>P0204</b> (Carrega parâmetros):</p><table><tr><th>Valor</th><th>Ação</th></tr><tr><td>5</td><td>Carrega padrão de fábrica para 60 Hz</td></tr><tr><td>6</td><td>Carrega padrão de fábrica para 50 Hz</td></tr></table><p>Rede e motor deste laboratório operam em 60 Hz.</p>`,
-  },
+  circuit: { title: 'Projeto elétrico', html: () => `<div style="text-align:center">${circuitSvg()}</div>` },
+  plate: { title: 'Etiqueta do motor', html: () => `<img alt="Etiqueta do motor" src="${PLATE()}" style="margin-top:2rem">` },
+  factory: { title: 'Parametrização Inicial de Fábrica', html: () => tbl(['PARÂMETRO', 'Função', 'Valor', 'Ajuste de fábrica'], [['P204', 'Carrega/Salva parâmetros', '0 a 4= Sem Função<br>5= Carrega 60Hz<br>6= Carrega 50Hz', '0']]) },
   params: {
-    title: 'Dados do motor',
-    html: () => `<h2>Dados de placa</h2><table><tr><th>Parâmetro</th><th>Descrição</th></tr>${MOTOR_TARGETS.map(t => `<tr><td>${paramName(t.n)}</td><td>${t.text}${t.check ? ' (verificar)' : ''}</td></tr>`).join('')}</table>`,
+    title: 'Tabela parâmetros',
+    html: () =>
+      tbl(['PARÂMETRO', 'Função', 'Valor', 'Ajuste de fábrica'], [
+        ['P400', 'Tensão nominal do motor', '200V a 600V', '380V'],
+        ['P401', 'Corrente nominal do motor', '0,0A a 200,0A', '4,3A'],
+        ['P402', 'Rotação nominal do motor', '0rpm a 30000rpm', '1710rpm'],
+        ['P403', 'Frequência nominal do motor', '0 a 500 Hz', '60 Hz'],
+        ['P404', 'Potência nominal do motor', '0= 0,16HP (0,12kW)<br>1= 0,25HP (0,18kW)<br>2= 0,33HP (0,25kW)<br>3= 0,50HP (0,37kW)<br>4= 0,75HP (0,55kW)<br>5= 1,00 HP (0,75kW)<br>6= 1,50HP (1,10kW)<br>7= 2,00HP (1,50kW)<br>8= 3,00HP (2,20kW)<br>9= 4,00HP (3,00kW)<br>10= 5,00HP (3,7kW)<br>11= 5,50HP (4,00kW)<br>12= 6,00HP (4,50kW)<br>13= 7,50HP (5,50kW)<br>14= 10,00HP (7,50kW)', '7 - Deve ser conforme motor e compatibilidade da potência do inversor.'],
+        ['P407', 'Fator potência nominal motor', '0,50 a 0,99', '0,80'],
+      ]),
   },
 };
 function openDocs() {
@@ -468,6 +477,6 @@ if (!localStorage.getItem(SAVE_KEY + '-seen')) {
   try {
     localStorage.setItem(SAVE_KEY + '-seen', '1');
   } catch {}
-  $('#b-ementa').click();
+  openEmenta();
 }
 window.__lab = { lab, scene, ui, VIEW_CYCLE };

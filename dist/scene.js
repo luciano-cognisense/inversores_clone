@@ -2,7 +2,7 @@
    interações por ponteiro. Não conhece as regras do exercício: apenas avisa o app por callbacks. */
 import * as T from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
-import { buildWorkshop } from './environment.js';
+import { buildRoom } from './room.js';
 import { MODULES, TERMINALS, CABLE_COLORS } from './layout.js';
 import {
   moduleCanvas,
@@ -19,7 +19,7 @@ import {
 export const INV_POS = { x: 0.3775, y: 1.04 };
 export const VIEWS = {
   geral: { pos: [0.5, 1.5, 1.9], target: [-0.1, 1.4, 0] },
-  amplo: { pos: [0.6, 1.9, 3.8], target: [0.3, 1.4, 0.1] },
+  amplo: { pos: [0.1, 1.55, 3.7], target: [0.05, 1.5, 0] },
   painel: { pos: [0.0, 1.55, 2.3], target: [-0.1, 1.5, 0] },
   inversor: { pos: [0.55, 1.15, 0.95], target: [0.5, 1.08, 0.03] },
   display: { pos: [0.3775, 1.17, 0.42], target: [0.3775, 1.165, 0.05] },
@@ -58,8 +58,7 @@ export class LabScene {
     this.cb = cb;
     this.el = container;
     this.scene = new T.Scene();
-    this.scene.background = new T.Color('#dfe5e8');
-    this.scene.fog = new T.Fog('#dfe5e8', 14, 30);
+    this.scene.background = new T.Color('#8f8d88');
     this.camera = new T.PerspectiveCamera(50, 1, 0.03, 50);
     this.renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
@@ -67,7 +66,7 @@ export class LabScene {
     this.renderer.shadowMap.type = T.PCFSoftShadowMap;
     this.renderer.outputColorSpace = T.SRGBColorSpace;
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 1.3;
     container.append(this.renderer.domElement);
     this.canvas = this.renderer.domElement;
     this.canvas.setAttribute('aria-label', 'Laboratório 3D de inversor de frequência');
@@ -84,7 +83,7 @@ export class LabScene {
     this.controls.touches = { ONE: T.TOUCH.ROTATE, TWO: T.TOUCH.DOLLY_PAN };
     this.controls.addEventListener('start', () => (this.fly = null));
 
-    this.scene.add(new T.HemisphereLight('#eef5fb', '#7d8a90', 1.5));
+    this.scene.add(new T.HemisphereLight('#f4f4f0', '#9a9a94', 2.1));
     const sun = new T.DirectionalLight('#fff4e3', 2.6);
     sun.position.set(-1.5, 5, 4);
     sun.castShadow = true;
@@ -97,7 +96,7 @@ export class LabScene {
     fill.position.set(3, 2, 3);
     this.scene.add(fill);
 
-    buildWorkshop({ scene: this.scene, box, cyl, mat });
+    buildRoom({ scene: this.scene, box, cyl, mat });
     this.world = new T.Group();
     this.scene.add(this.world);
     this.pickKeys = [];
@@ -137,14 +136,15 @@ export class LabScene {
 
   buildBench() {
     const g = this.world;
-    /* Bancada: tampo azul grosso com borda escura, estrutura metálica e mesa clara sob o motor. */
-    box(g, -0.1, 0.7, 0.45, 1.98, 0.06, 0.98, '#1236c9', 0.15, 0.4);
-    box(g, -0.1, 0.665, 0.45, 2.0, 0.03, 1.0, '#14161a', 0.3, 0.5);
-    box(g, -0.1, 0.645, 0.45, 1.9, 0.02, 0.9, '#8a949b', 0.6, 0.45);
-    for (const x of [-1.04, 0.84]) for (const z of [-0.03, 0.9]) box(g, x, 0.32, z, 0.06, 0.64, 0.06, '#aab3b8', 0.6, 0.4);
-    box(g, -0.1, 0.22, 0.45, 1.9, 0.04, 0.06, '#aab3b8', 0.6, 0.4);
-    box(g, 1.35, 0.7, 0.4, 1.0, 0.04, 1.1, '#e9e6dc', 0.05, 0.6);
-    for (const x of [0.92, 1.78]) for (const z of [-0.12, 0.9]) box(g, x, 0.34, z, 0.04, 0.68, 0.04, '#b7bcc0', 0.6);
+    /* Mesa branca grossa, tampo azul com borda escura e mesa de apoio do motor. */
+    box(g, -0.1, 0.72, 0.4, 2.5, 0.06, 1.3, '#ece8dc', 0, 0.6);
+    box(g, -1.2, 0.36, 0.4, 0.22, 0.72, 1.3, '#e7e3d7', 0, 0.6);
+    box(g, 1.0, 0.36, 0.4, 0.22, 0.72, 1.3, '#e7e3d7', 0, 0.6);
+    box(g, -0.1, 0.77, 0.42, 1.86, 0.04, 0.84, '#1e44c4', 0.15, 0.4);
+    box(g, -0.1, 0.762, 0.86, 1.88, 0.05, 0.03, '#202226', 0.4, 0.4);
+    for (const x of [-0.95, 0.75]) for (const z of [0.1, 0.8]) cyl(g, x, 0.797, z, 0.008, 0.004, '#aab', 'y', 0.7, 0.3, 10);
+    box(g, 1.5, 0.7, 0.35, 0.9, 0.04, 1.0, '#ece8dc', 0, 0.6);
+    for (const x of [1.1, 1.9]) box(g, x, 0.34, 0.35, 0.06, 0.68, 0.9, '#e2ded2');
   }
 
   buildRack() {
@@ -154,14 +154,14 @@ export class LabScene {
       cx = (X0 + X1) / 2,
       W = X1 - X0;
     /* Fundo e montantes do rack. */
-    box(g, cx, 1.59, -0.075, W + 0.06, 1.72, 0.03, '#9aa3a8', 0.5);
+    box(g, cx, 1.59, -0.075, W + 0.06, 1.72, 0.03, '#6d757a', 0.5);
     for (const x of [X0 - 0.03, X1 + 0.03]) {
-      box(g, x, 1.59, -0.03, 0.06, 1.74, 0.13, '#b9c1c6', 0.7, 0.35);
+      box(g, x, 1.59, -0.03, 0.06, 1.74, 0.13, '#6a7278', 0.7, 0.35);
       box(g, x, 1.59, 0.037, 0.02, 1.74, 0.004, '#8e979c', 0.7);
     }
     /* Travessas entre as fileiras, com filete azul na frente. */
     for (const y of [0.765, 1.3125, 1.8575, 2.405]) {
-      box(g, cx, y, -0.02, W + 0.12, 0.046, 0.1, '#a7b0b5', 0.7, 0.35);
+      box(g, cx, y, -0.02, W + 0.12, 0.046, 0.1, '#757d83', 0.7, 0.35);
       box(g, cx, y, 0.032, W + 0.12, 0.006, 0.004, '#2c6cb0', 0.2, 0.5);
     }
     this.modMesh = {};
@@ -244,6 +244,11 @@ export class LabScene {
         /* Botão de emergência. */
         cyl(g, X - 0.03, Y - 0.15, 0.015, 0.032, 0.02, '#d8d8d8', 'z', 0.3);
         cyl(g, X - 0.03, Y - 0.15, 0.03, 0.024, 0.02, '#e2321e', 'z', 0.1, 0.35);
+        break;
+      }
+      case 'fuse': {
+        box(g, X + 0.08, Y + 0.12, 0.03, 0.12, 0.2, 0.06, '#e3dccb', 0.1);
+        box(g, X + 0.08, Y + 0.2, 0.065, 0.1, 0.03, 0.01, '#2a5fb5');
         break;
       }
       case 'emergency': {
@@ -414,6 +419,25 @@ export class LabScene {
   }
 
   /* ---------------------------------------------------------------- estado visual */
+
+  /* Caixas translúcidas verdes de destaque: [{x,y,w,h}]. */
+  setHintBoxes(list) {
+    this.hintBoxes ||= [];
+    while (this.hintBoxes.length < list.length) {
+      const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: '#3ddc5a', transparent: true, opacity: 0.35, depthWrite: false }));
+      m.renderOrder = 15;
+      this.scene.add(m);
+      this.hintBoxes.push(m);
+    }
+    this.hintBoxes.forEach((m, i) => {
+      const d = list[i];
+      m.visible = !!d;
+      if (d) {
+        m.position.set(d.x, d.y, d.z ?? 0.07);
+        m.scale.set(d.w, d.h, 1);
+      }
+    });
+  }
 
   /* list: [{ pos: Vector3, color, size }]. */
   setHalos(list) {

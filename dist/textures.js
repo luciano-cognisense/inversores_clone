@@ -178,6 +178,10 @@ export function moduleCanvas(m) {
         }
         break;
       }
+      case 'fuse': {
+        text(m.title, px(-0.19), py(0.228), 30, 'left', true);
+        break;
+      }
       case 'emergency': {
         text('Botão de', px(0), py(0.235), 21, 'center', true);
         text('Emergência 1', px(0), py(0.205), 21, 'center', true);

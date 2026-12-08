@@ -39,7 +39,7 @@ button{font:inherit;cursor:pointer}
 #tray{position:fixed;left:50%;bottom:1.9rem;transform:translate(-50%,100%);width:min(61vw,76rem);background:#262626;border:.18rem solid var(--teal);border-bottom:0;border-radius:1.5rem 1.5rem 0 0;padding:1.2rem 1.6rem .6rem;z-index:9;transition:transform .25s;height:9.2rem}
 #tray.open{transform:translateX(-50%)}
 #tray .tab{position:absolute;left:50%;top:-2.1rem;transform:translateX(-50%);height:2.1rem;min-width:11rem;text-align:center;background:#262626;border:.18rem solid var(--teal);border-bottom:0;border-radius:1.2rem 1.2rem 0 0;font-size:1.25rem;padding-top:.5rem}
-#tray-toggle{position:absolute;right:1.6rem;top:1.6rem;background:none;border:0;color:#fff;padding:0}
+#tray-toggle{position:absolute;right:1.6rem;top:.1rem;background:none;border:0;color:#fff;padding:0}
 #tray:not(.open) #tray-toggle svg{transform:rotate(180deg)}
 #cables{display:flex;gap:1.5rem}
 .cab{width:5.3rem;text-align:center;font-size:.82rem;color:#fff;background:none;border:0;padding:0}
@@ -88,3 +88,14 @@ button{font:inherit;cursor:pointer}
 .card button{background:#161616;color:#fff;border:0;border-radius:.5rem;padding:.6rem 1.3rem;font-size:1.05rem}
 .card button.primary{background:var(--teal)}
 @media(max-width:800px){html{font-size:11px}#side{max-width:60vw}}
+
+#left.mini{width:auto}
+#left.mini .lb{width:3.7rem;padding:0;justify-content:center}
+#left.mini .lb span{display:none}
+#left.mini .rowtop{width:auto}
+#tray{transform:translate(-50%,calc(100% - .9rem))!important}
+#tray.open{transform:translateX(-50%)!important}
+#win-body .tbl{border-collapse:collapse;width:100%;background:#fff0;color:#000}
+#win-body .tbl td,#win-body .tbl th{border:.18rem solid #000;padding:.3rem .5rem;vertical-align:top;font-size:.95em}
+#win-body .tbl th{font-size:1.15em;text-align:left}
+#win-body h3.sub{color:#777;margin:.5rem 0 .2rem;font-size:1.4rem}
