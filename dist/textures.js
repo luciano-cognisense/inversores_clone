@@ -180,6 +180,20 @@ export function moduleCanvas(m) {
       }
       case 'fuse': {
         text(m.title, px(-0.19), py(0.228), 30, 'left', true);
+        const tops = m.terminals.filter(t => t.y > -0.05).sort((a, b) => a.x - b.x);
+        const bots = m.terminals.filter(t => t.y <= -0.05).sort((a, b) => a.x - b.x);
+        tops.forEach((t, i) => {
+          const x = px(t.x),
+            y0 = py(t.y) + 8,
+            y1 = py((bots[i] || t).y) - 8,
+            mid = (y0 + y1) / 2;
+          line(x, y0, x, y1);
+          ctx.fillStyle = '#c9c7be';
+          ctx.fillRect(x - 11, mid - 20, 22, 40);
+          ctx.strokeRect(x - 11, mid - 20, 22, 40);
+          line(x, mid - 20, x, mid + 20);
+          ctx.fillStyle = INK;
+        });
         break;
       }
       case 'emergency': {

@@ -510,14 +510,29 @@ export class LabScene {
     const group = new T.Group();
     const curve = this.cableCurve(p0, p1, k);
     const col = new T.Color(color);
-    const tube = new T.Mesh(new T.TubeGeometry(curve, 56, 0.0058, 8), new T.MeshStandardMaterial({ color: col, roughness: 0.45, metalness: 0.05 }));
+    const tube = new T.Mesh(new T.TubeGeometry(curve, 64, 0.0072, 10), new T.MeshStandardMaterial({ color: col, roughness: 0.45, metalness: 0.05 }));
     tube.castShadow = true;
     group.add(tube);
+    const pm = new T.MeshStandardMaterial({ color: col, roughness: 0.28, metalness: 0.08 });
+    const steel = new T.MeshStandardMaterial({ color: '#b9bcc0', roughness: 0.3, metalness: 0.8 });
     for (const p of [p0, p1]) {
-      const plug = new T.Mesh(new T.BoxGeometry(0.02, 0.02, 0.042), new T.MeshStandardMaterial({ color: col, roughness: 0.4 }));
-      plug.position.copy(p).add(new T.Vector3(0, 0, 0.024));
-      plug.castShadow = true;
-      group.add(plug);
+      const ring = new T.Mesh(new T.CylinderGeometry(0.0125, 0.0125, 0.006, 14), steel);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.copy(p).add(new T.Vector3(0, 0, 0.004));
+      group.add(ring);
+      const sleeve = new T.Mesh(new T.CylinderGeometry(0.0105, 0.0115, 0.03, 14), pm);
+      sleeve.rotation.x = Math.PI / 2;
+      sleeve.position.copy(p).add(new T.Vector3(0, 0, 0.022));
+      sleeve.castShadow = true;
+      group.add(sleeve);
+      const elbow = new T.Mesh(new T.BoxGeometry(0.024, 0.046, 0.022), pm);
+      elbow.position.copy(p).add(new T.Vector3(0, -0.01, 0.048));
+      elbow.castShadow = true;
+      group.add(elbow);
+      const cap = new T.Mesh(new T.CylinderGeometry(0.006, 0.006, 0.006, 10), steel);
+      cap.position.copy(p).add(new T.Vector3(0, 0.0, 0.058));
+      cap.rotation.x = Math.PI / 2;
+      group.add(cap);
     }
     group.userData.tube = tube;
     group.userData.base = col;
