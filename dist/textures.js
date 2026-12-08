@@ -260,13 +260,13 @@ export function moduleCanvas(m) {
       }
       case 'inverter-io': {
         const sec = (s, y) => text(s, px(0), py(y), 28, 'center');
-        sec('Alimentação', 0.192 + 0.0226 + 0.025);
-        sec('Entradas Digitais', 0.128 + 0.0226 + 0.02);
-        sec('Entrada Analógica', 0.0696 + 0.0226 + 0.02);
-        sec('Saída a Relé', 0.0076 + 0.0226 + 0.02);
-        sec('Saída a Transistor e Saída Analógica', -0.0543 + 0.0226 + 0.02);
-        sec('Fontes', -0.114 + 0.0226 + 0.02);
-        sec('Saída Motor Trifásico', -0.184 - 0.0226 - 0.025);
+        sec('Alimentação', 0.192 + 0.0226);
+        sec('Entradas Digitais', 0.128 + 0.0226);
+        sec('Entrada Analógica', 0.0696 + 0.0226);
+        sec('Saída a Relé', 0.0076 + 0.0226);
+        sec('Saída a Transistor e Saída Analógica', -0.0543 + 0.0226);
+        sec('Fontes', -0.114 + 0.0226);
+        sec('Saída Motor Trifásico', -0.184 + 0.0226);
         break;
       }
       case 'blank': {
